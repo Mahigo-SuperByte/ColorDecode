@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Hcc2dDecodeResult, ModuleSample } from '../lib/hcc2dDecoder';
+import type { Translations } from '../utils/i18n';
 import { playBack, playForward } from '../utils/sound';
 
 export type InspectionLayer =
@@ -19,6 +20,7 @@ interface InspectorCanvasProps {
   errorMessage: string | null;
   isDecoding: boolean;
   onRequestOpen: () => void;
+  t: Translations;
 }
 
 export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
@@ -28,6 +30,7 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
   errorMessage,
   isDecoding,
   onRequestOpen,
+  t,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -269,15 +272,13 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
 
   const isJab = result?.mode === 'jabcode';
   const layerCaption: Record<InspectionLayer, string> = {
-    original: 'Source image preview',
-    grid: 'Detected matrix grid and finder centers',
-    cpp: isJab
-      ? 'Embedded palette & metadata modules'
-      : 'Color Palette Pattern calibration border',
-    reconstructed: 'Classified digital module matrix',
-    plane0: 'Unmasked bit plane 0 (MSB)',
-    plane1: 'Unmasked bit plane 1',
-    plane2: 'Unmasked bit plane 2 (LSB)',
+    original: t.captionOriginal,
+    grid: t.captionGrid,
+    cpp: isJab ? t.captionJabMeta : t.captionCpp,
+    reconstructed: t.captionReconstructed,
+    plane0: t.captionPlane0,
+    plane1: t.captionPlane1,
+    plane2: t.captionPlane2,
   };
 
   return (
@@ -304,7 +305,7 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
               setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100));
             }}
             className="p-1.5 rounded-lg text-[#475569] hover:text-[#4F46E5] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40"
-            aria-label="Zoom out"
+            aria-label={t.zoomOutAria}
             disabled={!sourceImage}
           >
             <ZoomOut className="w-4 h-4" />
@@ -319,7 +320,7 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
               setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100));
             }}
             className="p-1.5 rounded-lg text-[#475569] hover:text-[#4F46E5] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40"
-            aria-label="Zoom in"
+            aria-label={t.zoomInAria}
             disabled={!sourceImage}
           >
             <ZoomIn className="w-4 h-4" />
@@ -331,7 +332,7 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
               setZoom(1);
             }}
             className="p-1.5 rounded-lg text-[#475569] hover:text-[#4F46E5] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40"
-            aria-label="Reset zoom"
+            aria-label={t.resetZoomAria}
             disabled={!sourceImage || zoom === 1}
           >
             <Maximize2 className="w-4 h-4" />
@@ -343,13 +344,13 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
       <div className="canvas-grid-bg relative flex items-center justify-center min-h-[300px] sm:min-h-[348px] max-h-[480px] overflow-auto p-5 sm:p-6">
         {isDecoding && !sourceImage ? (
           <div className="text-sm font-medium text-[#4F46E5] py-16">
-            Decoding symbol matrix…
+            {t.decodingMatrix}
           </div>
         ) : sourceImage ? (
           <>
             {isDecoding && (
               <div className="absolute inset-0 bg-white/75 backdrop-blur-[1px] z-10 flex items-center justify-center text-sm font-semibold text-[#4F46E5]">
-                Decoding symbol matrix…
+                {t.decodingMatrix}
               </div>
             )}
             <canvas
@@ -369,10 +370,10 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
         ) : (
           <div className="text-center max-w-sm py-12 px-4">
             <p className="text-sm font-semibold text-[#0F172A] mb-1">
-              Drop an HCC2D, JAB Code, or QR image here
+              {t.emptyCanvasTitle}
             </p>
             <p className="text-xs text-[#64748B] mb-4">
-              Supports PNG, JPG, and WebP files or images pasted directly from your clipboard.
+              {t.emptyCanvasSubtitle}
             </p>
             <button
               type="button"
@@ -382,7 +383,7 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
               }}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#4F46E5] text-white hover:bg-[#4338CA] transition-colors cursor-pointer"
             >
-              Choose Image File
+              {t.chooseImageFile}
             </button>
           </div>
         )}
@@ -410,26 +411,24 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
             </span>
             <span aria-hidden="true" className="text-indigo-200">|</span>
             <span>
-              Class: {result.palette[hoveredModule.colorIndex]?.name ?? hoveredModule.colorIndex}
+              {t.probeClass}: {result.palette[hoveredModule.colorIndex]?.name ?? hoveredModule.colorIndex}
             </span>
             <span aria-hidden="true" className="text-indigo-200">|</span>
             <span>
               {hoveredModule.isCpp
                 ? isJab
-                  ? 'Palette / Metadata'
-                  : 'CPP Border'
+                  ? t.probePaletteMeta
+                  : t.probeCppBorder
                 : hoveredModule.isFunction
-                  ? 'Function Pattern'
+                  ? t.probeFunctionPattern
                   : hoveredModule.isQuietOrSeparator
-                    ? 'Quiet / Separator'
-                    : `Mask ${hoveredModule.maskBit} · Bits ${hoveredModule.unmaskedBits}`}
+                    ? t.probeQuietSeparator
+                    : t.probeMaskBits(hoveredModule.maskBit, hoveredModule.unmaskedBits)}
             </span>
           </div>
         ) : (
           <span className="text-[#64748B]">
-            {errorMessage
-              ? 'Unable to read matrix coordinates for this image. Drop another JAB Code or HCC2D image anywhere to try again.'
-              : 'Drop a JAB Code or HCC2D image anywhere, or hover over any module to inspect RGB and decoded bits.'}
+            {errorMessage ? t.canvasErrorHint : t.canvasHoverHint}
           </span>
         )}
       </div>

@@ -1,11 +1,13 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
+import type { Translations } from '../utils/i18n';
 import type { ScanHistoryItem } from '../utils/storage';
 
 interface HistorySectionProps {
   items: ScanHistoryItem[];
   onSelect: (item: ScanHistoryItem) => void;
   onClear: () => void;
+  t: Translations;
 }
 
 function formatTime(ts: number): string {
@@ -23,15 +25,13 @@ function getFormatColor(format: string): string {
   return 'text-[#4F46E5]';
 }
 
-export const HistorySection: React.FC<HistorySectionProps> = ({ items, onSelect, onClear }) => {
+export const HistorySection: React.FC<HistorySectionProps> = ({ items, onSelect, onClear, t }) => {
   return (
     <section id="history" className="pt-6 border-t border-indigo-100 scroll-mt-20">
       <div className="flex items-center justify-between gap-4 mb-3">
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-[#0F172A]">Recent Decodes</h2>
-          <p className="text-xs text-[#64748B] mt-0.5">
-            Stored locally in your browser. Select an entry to restore its decoded output.
-          </p>
+          <h2 className="text-lg font-bold tracking-tight text-[#0F172A]">{t.historyTitle}</h2>
+          <p className="text-xs text-[#64748B] mt-0.5">{t.historySubtitle}</p>
         </div>
         {items.length > 0 && (
           <button
@@ -40,14 +40,14 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ items, onSelect,
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#475569] bg-white border border-indigo-200 hover:text-[#DC2626] hover:border-[#FECACA] hover:bg-[#FEF2F2] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Clear History
+            {t.clearHistory}
           </button>
         )}
       </div>
 
       {items.length === 0 ? (
         <div className="chromatic-card rounded-2xl px-5 py-6 text-xs text-[#64748B]">
-          No previous decodes recorded yet.
+          {t.historyEmpty}
         </div>
       ) : (
         <div className="chromatic-card rounded-2xl overflow-hidden divide-y divide-indigo-50">
@@ -60,15 +60,15 @@ export const HistorySection: React.FC<HistorySectionProps> = ({ items, onSelect,
             >
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-[#0F172A] truncate font-mono">
-                  {item.text.replace(/\s+/g, ' ').trim() || '(empty payload)'}
+                  {item.text.replace(/\s+/g, ' ').trim() || t.historyEmptyPayload}
                 </p>
                 <p className="text-[11px] text-[#64748B] mt-1 font-mono tabular-nums truncate">
                   {item.label} ·{' '}
                   <span className={`font-semibold ${getFormatColor(item.format)}`}>
                     {item.format}
                   </span>{' '}
-                  · V{item.version} ({item.ecc}) · Mask {item.mask} · {item.byteLength} B ·{' '}
-                  {item.errorsCorrected} repaired
+                  · V{item.version} ({item.ecc}) · {t.metaMask(item.mask)} · {item.byteLength} B ·{' '}
+                  {t.historyRepaired(item.errorsCorrected)}
                 </p>
               </div>
               <span className="text-[11px] text-[#64748B] font-mono tabular-nums whitespace-nowrap shrink-0">

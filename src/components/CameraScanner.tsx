@@ -2,19 +2,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import type { Hcc2dDecodeResult } from '../lib/hcc2dDecoder';
 import { decodeColorBarcode } from '../lib/unifiedDecoder';
+import type { Translations } from '../utils/i18n';
 import { playBack } from '../utils/sound';
 
 interface CameraScannerProps {
   onDecoded: (result: Hcc2dDecodeResult, dataUrl: string) => void;
   onClose: () => void;
+  t: Translations;
 }
 
-export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose }) => {
+export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose, t }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('Requesting camera access…');
+  const [status, setStatus] = useState(t.cameraRequesting);
 
   useEffect(() => {
     let active = true;
@@ -22,7 +24,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
 
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Camera capture is not supported in this browser.');
+        setError(t.cameraNotSupported);
         return;
       }
       try {
@@ -39,7 +41,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
-        setStatus('Align the symbol corner finder patterns inside the frame.');
+        setStatus(t.cameraAlignHint);
 
         const scanFrame = () => {
           if (!active) return;
@@ -76,8 +78,8 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
 
         timerId = window.setTimeout(scanFrame, 500);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Camera permission denied.';
-        setError(`Could not open camera: ${msg}`);
+        const msg = err instanceof Error ? err.message : t.cameraPermissionDenied;
+        setError(t.cameraOpenError(msg));
       }
     };
 
@@ -91,7 +93,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
         streamRef.current = null;
       }
     };
-  }, [onDecoded]);
+  }, [onDecoded, t]);
 
   return (
     <div className="chromatic-card rounded-2xl overflow-hidden">
@@ -99,7 +101,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
       <div className="flex items-center justify-between px-5 py-3 border-b border-indigo-100/80 bg-gradient-to-r from-[#EEF2FF]/70 via-white to-[#FDF4FF]/70">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#1E1B4B]">
           <Camera className="w-4 h-4 text-[#7C3AED]" />
-          Live Camera Scanner
+          {t.cameraScannerTitle}
         </div>
         <button
           type="button"
@@ -107,18 +109,18 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
             playBack();
             onClose();
           }}
-          aria-label="Close camera scanner"
+          aria-label={t.cameraCloseAria}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-indigo-50 transition-colors cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
-          Close
+          {t.cameraClose}
         </button>
       </div>
 
       <div className="relative bg-[#0F172A] flex items-center justify-center min-h-[320px] max-h-[460px] overflow-hidden">
         {error ? (
           <div className="p-6 text-center max-w-md text-white">
-            <p className="text-sm font-semibold mb-1">Camera unavailable</p>
+            <p className="text-sm font-semibold mb-1">{t.cameraUnavailable}</p>
             <p className="text-xs text-[#CBD5E1] mb-4">{error}</p>
             <button
               type="button"
@@ -128,7 +130,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
               }}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-[#0F172A] hover:bg-indigo-50 transition-colors cursor-pointer"
             >
-              Return to Image Upload
+              {t.cameraReturnUpload}
             </button>
           </div>
         ) : (

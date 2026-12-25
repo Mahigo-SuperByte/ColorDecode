@@ -6,6 +6,7 @@ import { DecodedOutputPanel } from './components/DecodedOutputPanel';
 import { DiagnosticsSection } from './components/DiagnosticsSection';
 import { HistorySection } from './components/HistorySection';
 import { InspectorCanvas, type InspectionLayer } from './components/InspectorCanvas';
+import { LanguageSelector } from './components/LanguageSelector';
 import {
   type DecodeOptions,
   type Hcc2dDecodeResult,
@@ -13,6 +14,7 @@ import {
   type PaletteModel,
 } from './lib/hcc2dDecoder';
 import { decodeColorBarcode } from './lib/unifiedDecoder';
+import { loadLanguage, saveLanguage, TRANSLATIONS, type Language } from './utils/i18n';
 import {
   isSoundEnabled,
   playBack,
@@ -65,7 +67,20 @@ export default function App() {
 
   const [history, setHistory] = useState<ScanHistoryItem[]>(() => loadHistory());
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
+  const [language, setLanguage] = useState<Language>(() => loadLanguage());
   const hasUserInteractedRef = useRef(false);
+
+  const t = TRANSLATIONS[language];
+
+  useEffect(() => {
+    saveLanguage(language);
+  }, [language]);
+
+  const handleLanguageChange = (nextLang: Language) => {
+    hasUserInteractedRef.current = true;
+    setLanguage(nextLang);
+    saveLanguage(nextLang);
+  };
 
   const handleToggleSound = () => {
     hasUserInteractedRef.current = true;
@@ -119,7 +134,7 @@ export default function App() {
         }
       } catch (err) {
         setResult(null);
-        setErrorMessage(err instanceof Error ? err.message : 'Unable to decode this image.');
+        setErrorMessage(err instanceof Error ? err.message : t.unableToDecode);
         if (playFeedback && hasUserInteractedRef.current) {
           playError();
         }
@@ -127,7 +142,7 @@ export default function App() {
         setIsDecoding(false);
       }
     },
-    [],
+    [t.unableToDecode],
   );
 
   const loadImageUrl = useCallback(
@@ -153,14 +168,14 @@ export default function App() {
         setSourceImage(null);
         setResult(null);
         setIsDecoding(false);
-        setErrorMessage(`Could not load image "${label}".`);
+        setErrorMessage(t.couldNotLoadImage(label));
         if (playFeedback && hasUserInteractedRef.current) {
           playError();
         }
       };
       img.src = url;
     },
-    [runDecodeOnImage],
+    [runDecodeOnImage, t],
   );
 
   const currentOptions: DecodeOptions = {
@@ -271,7 +286,7 @@ export default function App() {
       if (!isSupportedImageFile(file)) {
         hasUserInteractedRef.current = true;
         playError();
-        setErrorMessage('Please drop an image file (PNG, JPG, WebP, GIF, or BMP).');
+        setErrorMessage(t.dropInvalidFile);
         return;
       }
       handleFileSelected(file);
@@ -297,7 +312,7 @@ export default function App() {
       window.removeEventListener('drop', onDrop);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [handleFileSelected, isDraggingFile]);
+  }, [handleFileSelected, isDraggingFile, t.dropInvalidFile]);
 
   // Global clipboard paste support (Ctrl/Cmd + V with image)
   useEffect(() => {
@@ -325,7 +340,7 @@ export default function App() {
     playClick();
     if (!navigator.clipboard?.read) {
       playError();
-      setErrorMessage('Use Ctrl+V (or Cmd+V) to paste an image directly into this page.');
+      setErrorMessage(t.pasteShortcutHint);
       return;
     }
     try {
@@ -339,10 +354,10 @@ export default function App() {
         }
       }
       playError();
-      setErrorMessage('No image found on the clipboard.');
+      setErrorMessage(t.noImageOnClipboard);
     } catch {
       playError();
-      setErrorMessage('Clipboard access was blocked. Try pressing Ctrl+V / Cmd+V instead.');
+      setErrorMessage(t.clipboardBlocked);
     }
   };
 
@@ -435,33 +450,33 @@ export default function App() {
   }> = [
     {
       id: 'original',
-      label: 'Original image',
+      label: t.layerOriginal,
       activeClass: 'bg-[#EEF2FF] text-[#4338CA] ring-1 ring-inset ring-[#C7D2FE]',
     },
     {
       id: 'grid',
-      label: 'Matrix grid & finders',
+      label: t.layerGrid,
       activeClass: 'bg-[#E0F2FE] text-[#0369A1] ring-1 ring-inset ring-[#BAE6FD]',
     },
     {
       id: 'cpp',
-      label: isJabActive ? 'Embedded palette & metadata' : 'CPP calibration border',
+      label: isJabActive ? t.layerJabMeta : t.layerCpp,
       activeClass: 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-inset ring-[#FDE68A]',
       disabled: result ? !result.hasCppBorder : false,
     },
     {
       id: 'reconstructed',
-      label: 'Classified matrix',
+      label: t.layerReconstructed,
       activeClass: 'bg-[#FDF4FF] text-[#A21CAF] ring-1 ring-inset ring-[#F5D0FE]',
     },
     {
       id: 'plane0',
-      label: 'Bit plane 0 (MSB)',
+      label: t.layerPlane0,
       activeClass: 'bg-[#EEF2FF] text-[#3730A3] ring-1 ring-inset ring-[#C7D2FE]',
     },
     {
       id: 'plane1',
-      label: result?.bitsPerModule === 3 ? 'Bit plane 1' : 'Bit plane 1 (LSB)',
+      label: result?.bitsPerModule === 3 ? t.layerPlane1 : t.layerPlane1Lsb,
       activeClass: 'bg-[#ECFEFF] text-[#0E7490] ring-1 ring-inset ring-[#A5F3FC]',
       disabled: result ? result.bitsPerModule < 2 : false,
     },
@@ -469,7 +484,7 @@ export default function App() {
       ? [
           {
             id: 'plane2' as const,
-            label: 'Bit plane 2 (LSB)',
+            label: t.layerPlane2,
             activeClass: 'bg-[#FFF1F2] text-[#BE123C] ring-1 ring-inset ring-[#FECDD3]',
           },
         ]
@@ -484,7 +499,7 @@ export default function App() {
         type="file"
         accept="image/*"
         className="hidden"
-        aria-label="Upload HCC2D, JAB Code, or QR image"
+        aria-label={t.fileInputAria}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) handleFileSelected(file);
@@ -495,19 +510,19 @@ export default function App() {
       {/* Top Bar Contract: exactly 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-30 bg-white/88 backdrop-blur-md border-b border-indigo-100/90">
         <div className="h-[3px] w-full spectrum-bar" aria-hidden="true" />
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between gap-8">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: ColorDecode logo mark + expressive wordmark */}
           <a
             href="#decode"
             className="whitespace-nowrap shrink-0 rounded-lg focus-visible:outline-offset-4"
-            aria-label="ColorDecode Home"
+            aria-label={t.homeAria}
           >
             <ColorDecodeLogo size={32} />
           </a>
 
           {/* Zone 2: 4 concise single-line text nav links */}
           <nav
-            aria-label="Primary navigation"
+            aria-label={t.navAria}
             className="hidden md:flex items-center gap-7 text-sm font-semibold text-[#475569]"
           >
             <a
@@ -515,40 +530,46 @@ export default function App() {
               onClick={() => playToggle()}
               className="hover:text-[#4F46E5] transition-colors whitespace-nowrap shrink-0"
             >
-              Decode
+              {t.navDecode}
             </a>
             <a
               href="#inspect"
               onClick={() => playToggle()}
               className="hover:text-[#0891B2] transition-colors whitespace-nowrap shrink-0"
             >
-              Inspect
+              {t.navInspect}
             </a>
             <a
               href="#history"
               onClick={() => playToggle()}
               className="hover:text-[#C026D3] transition-colors whitespace-nowrap shrink-0"
             >
-              History
+              {t.navHistory}
             </a>
             <a
               href="#specification"
               onClick={() => playToggle()}
               className="hover:text-[#D97706] transition-colors whitespace-nowrap shrink-0"
             >
-              Specification
+              {t.navSpec}
             </a>
           </nav>
 
-          {/* Zone 3: Sound toggle + primary action */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Language selector + Sound toggle + primary action */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <LanguageSelector
+              value={language}
+              onChange={handleLanguageChange}
+              ariaLabel={t.languageAria}
+              menuLabel={t.languageMenuLabel}
+            />
             <button
               type="button"
               data-testid="sound-toggle"
               onClick={handleToggleSound}
-              aria-label={soundEnabled ? 'Mute button sounds' : 'Enable button sounds'}
+              aria-label={soundEnabled ? t.soundMuteAria : t.soundEnableAria}
               aria-pressed={soundEnabled}
-              title={soundEnabled ? 'Button sounds on (click to mute)' : 'Button sounds muted'}
+              title={soundEnabled ? t.soundOnTitle : t.soundOffTitle}
               className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors cursor-pointer shrink-0 ${
                 soundEnabled
                   ? 'border-indigo-200 bg-white text-[#4F46E5] hover:bg-[#EEF2FF]'
@@ -564,10 +585,12 @@ export default function App() {
                 playForward();
                 fileInputRef.current?.click();
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4F46E5] to-[#0284C7] text-white hover:from-[#4338CA] hover:to-[#0369A1] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)]"
+              aria-label={t.openImage}
+              title={t.openImage}
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4F46E5] to-[#0284C7] text-white hover:from-[#4338CA] hover:to-[#0369A1] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)]"
             >
-              <Upload className="w-3.5 h-3.5" />
-              Open Image
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t.openImage}</span>
             </button>
           </div>
         </div>
@@ -582,14 +605,14 @@ export default function App() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 pb-4 border-b border-indigo-100/80">
           <div>
             <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-tight text-[#0F172A] text-balance">
-              Decode <span className="brand-gradient-text">Color</span> Matrices Instantly
+              {t.heroTitleBefore}
+              <span className="brand-gradient-text">{t.heroTitleAccent}</span>
+              {t.heroTitleAfter}
             </h1>
-            <p className="text-sm text-[#475569] mt-1">
-              Extract text from HCC2D4, HCC2D8, JAB Code, and QR symbols locally with automatic color palette calibration.
-            </p>
+            <p className="text-sm text-[#475569] mt-1">{t.heroSubtitle}</p>
           </div>
           <p className="text-xs font-mono text-[#64748B] truncate max-w-xs shrink-0">
-            Source: <span className="text-[#1E1B4B] font-medium">{sourceLabel}</span>
+            {t.sourceLabel} <span className="text-[#1E1B4B] font-medium">{sourceLabel}</span>
           </p>
         </div>
 
@@ -599,7 +622,7 @@ export default function App() {
           <aside className="order-2 lg:order-1 chromatic-card rounded-2xl overflow-hidden divide-y divide-indigo-50">
             {/* Input Actions */}
             <div className="p-4 sm:p-5 space-y-3">
-              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">Input Source</h2>
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">{t.inputSource}</h2>
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
@@ -610,20 +633,18 @@ export default function App() {
                   }}
                   className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#1E1B4B] text-white hover:bg-[#312E81] transition-colors cursor-pointer shadow-xs"
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  Upload Image File
+                  <Upload className="w-3.5 h-3.5 shrink-0" />
+                  {t.uploadImageFile}
                 </button>
-                <p className="text-[11px] text-center text-[#64748B]">
-                  Drag &amp; drop a JAB Code or HCC2D image anywhere
-                </p>
+                <p className="text-[11px] text-center text-[#64748B]">{t.dragDropHint}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={handlePasteClick}
                     className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border border-indigo-200 bg-white text-[#1E1B4B] hover:bg-[#F5F3FF] transition-colors cursor-pointer"
                   >
-                    <ClipboardPaste className="w-3.5 h-3.5 text-[#4F46E5]" />
-                    Paste
+                    <ClipboardPaste className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+                    {t.paste}
                   </button>
                   <button
                     type="button"
@@ -639,8 +660,8 @@ export default function App() {
                         : 'border-indigo-200 bg-white text-[#1E1B4B] hover:bg-[#FDF4FF]'
                     }`}
                   >
-                    <Camera className="w-3.5 h-3.5 text-[#C026D3]" />
-                    Camera
+                    <Camera className="w-3.5 h-3.5 text-[#C026D3] shrink-0" />
+                    {t.camera}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-indigo-50">
@@ -654,7 +675,7 @@ export default function App() {
                     }`}
                   >
                     <RotateCcw className="w-3 h-3 shrink-0" />
-                    HCC2D4 Sample
+                    {t.hcc2d4Sample}
                   </button>
                   <button
                     type="button"
@@ -666,7 +687,7 @@ export default function App() {
                     }`}
                   >
                     <RotateCcw className="w-3 h-3 shrink-0" />
-                    JAB Code Sample
+                    {t.jabCodeSample}
                   </button>
                 </div>
               </div>
@@ -674,8 +695,10 @@ export default function App() {
 
             {/* Inspection Layers */}
             <div className="p-4 sm:p-5 space-y-2.5">
-              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">Inspection Layer</h2>
-              <div className="flex flex-col gap-1" role="radiogroup" aria-label="Inspection layer">
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">
+                {t.inspectionLayer}
+              </h2>
+              <div className="flex flex-col gap-1" role="radiogroup" aria-label={t.inspectionLayer}>
                 {layerOptions.map((opt) => (
                   <button
                     key={opt.id}
@@ -702,10 +725,10 @@ export default function App() {
 
             {/* Calibration Parameters */}
             <div className="p-4 sm:p-5 space-y-3.5">
-              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">Calibration</h2>
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">{t.calibration}</h2>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#475569]">Symbol Mode</span>
+                <span className="text-xs font-medium text-[#475569]">{t.symbolMode}</span>
                 <select
                   value={forcedMode}
                   onChange={(e) => {
@@ -715,22 +738,24 @@ export default function App() {
                   }}
                   className="w-full px-3 py-2 rounded-xl text-xs font-medium bg-[#F8FAFF] border border-indigo-200 text-[#0F172A]"
                 >
-                  <option value="auto">Auto detect</option>
-                  <option value="hcc2d4">HCC2D4 (4-color, 2 bpp)</option>
-                  <option value="hcc2d8">HCC2D8 (8-color, 3 bpp)</option>
-                  <option value="jabcode">JAB Code (ISO/IEC 23634)</option>
-                  <option value="qr">QR Code (2-color, 1 bpp)</option>
+                  <option value="auto">{t.modeAuto}</option>
+                  <option value="hcc2d4">{t.modeHcc2d4}</option>
+                  <option value="hcc2d8">{t.modeHcc2d8}</option>
+                  <option value="jabcode">{t.modeJab}</option>
+                  <option value="qr">{t.modeQr}</option>
                 </select>
               </label>
 
               {isJabActive ? (
                 <p className="text-[11px] leading-relaxed text-[#701A75] bg-[#FDF4FF] border border-[#F5D0FE] rounded-xl px-3 py-2.5">
-                  JAB Code symbols calibrate automatically from their 4 corner embedded palette slots and LDPC metadata.
+                  {t.jabAutoCalNote}
                 </p>
               ) : (
                 <>
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#475569]">Reference Palette</span>
+                    <span className="text-xs font-medium text-[#475569]">
+                      {t.referencePalette}
+                    </span>
                     <select
                       value={paletteModel}
                       onChange={(e) => {
@@ -740,9 +765,9 @@ export default function App() {
                       }}
                       className="w-full px-3 py-2 rounded-xl text-xs font-medium bg-[#F8FAFF] border border-indigo-200 text-[#0F172A]"
                     >
-                      <option value="auto">Auto (Screen / Print)</option>
-                      <option value="screen">Screen (model1)</option>
-                      <option value="print">Print / CMYK (model2)</option>
+                      <option value="auto">{t.paletteAuto}</option>
+                      <option value="screen">{t.paletteScreen}</option>
+                      <option value="print">{t.palettePrint}</option>
                     </select>
                   </label>
 
@@ -757,7 +782,7 @@ export default function App() {
                       }}
                       className="w-4 h-4 accent-[#4F46E5] rounded"
                     />
-                    Use CPP border calibration
+                    {t.useCppBorder}
                   </label>
 
                   <div className="space-y-2 pt-2 border-t border-indigo-50">
@@ -772,12 +797,12 @@ export default function App() {
                         }}
                         className="w-4 h-4 accent-[#4F46E5] rounded"
                       />
-                      Manual black threshold
+                      {t.manualBlackThreshold}
                     </label>
                     {useManualThreshold && (
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#64748B]">
-                          <span>Luminance cutoff</span>
+                          <span>{t.luminanceCutoff}</span>
                           <span className="text-[#4F46E5] font-semibold">{manualThreshold}</span>
                         </div>
                         <input
@@ -788,7 +813,7 @@ export default function App() {
                           value={manualThreshold}
                           onChange={(e) => setManualThreshold(Number(e.target.value))}
                           className="w-full accent-[#4F46E5]"
-                          aria-label="Black threshold luminance cutoff"
+                          aria-label={t.luminanceCutoffAria}
                         />
                       </div>
                     )}
@@ -804,12 +829,14 @@ export default function App() {
               result={result}
               errorMessage={errorMessage}
               sourceLabel={sourceLabel}
+              t={t}
             />
 
             {isCameraOpen ? (
               <CameraScanner
                 onDecoded={handleCameraDecoded}
                 onClose={() => setIsCameraOpen(false)}
+                t={t}
               />
             ) : (
               <InspectorCanvas
@@ -819,6 +846,7 @@ export default function App() {
                 errorMessage={errorMessage}
                 isDecoding={isDecoding}
                 onRequestOpen={() => fileInputRef.current?.click()}
+                t={t}
               />
             )}
           </div>
@@ -836,23 +864,22 @@ export default function App() {
                 <Upload className="w-6 h-6" />
               </div>
               <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[#0F172A]">
-                Drop JAB Code, HCC2D, or QR image
+                {t.dropOverlayTitle}
               </p>
-              <p className="text-xs text-[#64748B] mt-1.5">
-                Release anywhere to automatically detect and decode locally in your browser.
-              </p>
+              <p className="text-xs text-[#64748B] mt-1.5">{t.dropOverlaySubtitle}</p>
             </div>
           </div>
         )}
 
         {/* Diagnostics: Calibrated Palette + RS / LDPC Blocks */}
-        {result && <DiagnosticsSection result={result} />}
+        {result && <DiagnosticsSection result={result} t={t} />}
 
         {/* History */}
         <HistorySection
           items={history}
           onSelect={handleSelectHistory}
           onClear={handleClearHistory}
+          t={t}
         />
 
         {/* Format Reference */}
@@ -862,33 +889,21 @@ export default function App() {
         >
           <div className="rounded-2xl p-5 bg-gradient-to-br from-[#ECFEFF]/90 to-white border border-[#BAE6FD]/80">
             <h2 className="text-[15px] font-bold tracking-tight text-[#0E7490] mb-2">
-              Color Palette Calibration
+              {t.specPaletteTitle}
             </h2>
-            <p>
-              HCC2D4 and HCC2D8 wrap the inner QR matrix inside a 1-module outer Color Palette
-              Pattern border. JAB Code (ISO/IEC 23634) embeds 4 redundant color palette samples
-              around its cyan and yellow corner finder patterns for lighting-invariant reading.
-            </p>
+            <p>{t.specPaletteBody}</p>
           </div>
           <div className="rounded-2xl p-5 bg-gradient-to-br from-[#FDF4FF]/90 to-white border border-[#F5D0FE]/80">
             <h2 className="text-[15px] font-bold tracking-tight text-[#A21CAF] mb-2">
-              Multi-Bit Module Mapping
+              {t.specMappingTitle}
             </h2>
-            <p>
-              HCC2D4 encodes 2 bits per module using Black, Red, Cyan, and White. HCC2D8 and
-              standard 8-color JAB Codes extend density to 3 bits per module with distinct
-              palettes, mask formulas, and scan orders for high-capacity payloads.
-            </p>
+            <p>{t.specMappingBody}</p>
           </div>
           <div className="rounded-2xl p-5 bg-gradient-to-br from-[#FEFCE8]/90 to-white border border-[#FDE68A]/80">
             <h2 className="text-[15px] font-bold tracking-tight text-[#B45309] mb-2">
-              Error Correction Systems
+              {t.specEcTitle}
             </h2>
-            <p>
-              HCC2D and QR verify interleaved GF(256) blocks using Reed-Solomon decoding. JAB Code
-              de-interleaves its bitstream and validates metadata and message payloads using
-              low-density parity-check (LDPC) hard-decision decoding.
-            </p>
+            <p>{t.specEcBody}</p>
           </div>
         </section>
       </main>
@@ -903,9 +918,9 @@ export default function App() {
               ColorDecode
             </span>
             <span aria-hidden="true">·</span>
-            <span>Client-side processing (images never leave your browser)</span>
+            <span>{t.footerClientSide}</span>
           </span>
-          <span>Supports HCC2D4, HCC2D8, JAB Code, and QR symbols</span>
+          <span>{t.footerSupports}</span>
         </div>
       </footer>
     </div>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, Copy, Download } from 'lucide-react';
 import type { Hcc2dDecodeResult } from '../lib/hcc2dDecoder';
+import type { Translations } from '../utils/i18n';
 import { playClick, playSuccess, playToggle } from '../utils/sound';
 
 type OutputFormat = 'text' | 'hex' | 'binary';
@@ -9,12 +10,14 @@ interface DecodedOutputPanelProps {
   result: Hcc2dDecodeResult | null;
   errorMessage: string | null;
   sourceLabel: string;
+  t: Translations;
 }
 
 export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
   result,
   errorMessage,
   sourceLabel,
+  t,
 }) => {
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('text');
   const [copied, setCopied] = useState(false);
@@ -101,17 +104,17 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
 
   return (
     <section
-      aria-label="Decoded output"
+      aria-label={t.decodedOutputAria}
       className="chromatic-card rounded-2xl overflow-hidden flex flex-col"
     >
       {/* Format-matched chromatic ribbon */}
       <div className={`h-[3px] w-full ${accentBarClass}`} aria-hidden="true" />
 
       {/* Header row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-indigo-100/80 bg-gradient-to-r from-[#F8FAFF] via-white to-[#FDF4FF]/60">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-indigo-100/80 bg-gradient-to-r from-[#F8FAFF] via-white to-[#FDF4FF]/60">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
           <h2 className="text-[15px] font-bold tracking-tight text-[#0F172A] whitespace-nowrap">
-            Decoded Text
+            {t.decodedText}
           </h2>
           {result && (
             <span
@@ -126,18 +129,21 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
               )}
               {result.allBlocksValid
                 ? result.totalErrorsCorrected === 0
-                  ? `Verified (0 ${result.mode === 'jabcode' ? 'LDPC' : 'RS'} errors)`
-                  : `Verified (${result.totalErrorsCorrected} ${result.mode === 'jabcode' ? 'LDPC' : 'RS'} repaired)`
-                : `Partial decode (uncorrected ${result.mode === 'jabcode' ? 'LDPC' : 'RS'} blocks)`}
+                  ? t.verifiedZero(result.mode === 'jabcode' ? 'LDPC' : 'RS')
+                  : t.verifiedRepaired(
+                      result.totalErrorsCorrected,
+                      result.mode === 'jabcode' ? 'LDPC' : 'RS',
+                    )
+                : t.partialDecode(result.mode === 'jabcode' ? 'LDPC' : 'RS')}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap max-w-full">
           {/* Format switcher */}
           <div
             role="tablist"
-            aria-label="Output representation"
+            aria-label={t.outputRepAria}
             className="inline-flex items-center bg-[#EEF2FF] p-1 rounded-xl text-xs"
           >
             {(['text', 'hex', 'binary'] as const).map((fmt) => (
@@ -150,13 +156,13 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
                   playToggle();
                   setOutputFormat(fmt);
                 }}
-                className={`px-3 py-1 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   outputFormat === fmt
                     ? 'bg-white text-[#4F46E5] shadow-xs'
                     : 'text-[#475569] hover:text-[#0F172A]'
                 }`}
               >
-                {fmt === 'text' ? 'Text' : fmt === 'hex' ? 'Hex' : 'Binary'}
+                {fmt === 'text' ? t.tabText : fmt === 'hex' ? t.tabHex : t.tabBinary}
               </button>
             ))}
           </div>
@@ -165,21 +171,21 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
             type="button"
             onClick={handleCopy}
             disabled={!result}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t.copied : t.copy}
           </button>
 
           <button
             type="button"
             onClick={handleDownload}
             disabled={!result}
-            aria-label="Download decoded text"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-200 bg-white text-[#1E1B4B] hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={t.downloadAria}
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-200 bg-white text-[#1E1B4B] hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            Save
+            {t.save}
           </button>
         </div>
       </div>
@@ -193,7 +199,7 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
           >
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold">Could not decode symbol</p>
+              <p className="font-semibold">{t.couldNotDecodeSymbol}</p>
               <p className="text-xs mt-0.5 text-[#7F1D1D]">{errorMessage}</p>
             </div>
           </div>
@@ -206,7 +212,7 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
           </pre>
         ) : (
           <div className="rounded-xl bg-[#F5F3FF]/60 border border-indigo-100 p-5 text-center text-sm text-[#64748B]">
-            Open, drop, paste, or scan an HCC2D, JAB Code, or QR image to view its decoded text here.
+            {t.emptyOutputPrompt}
           </div>
         )}
 
@@ -215,22 +221,20 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
           <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#64748B] font-mono tabular-nums">
             <span className={`font-semibold ${modeTextClass}`}>{result.modeLabel}</span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
-            <span>Version {result.version}</span>
+            <span>{t.metaVersion(result.version)}</span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
             <span>
               {result.outerSize}×{result.outerSize}
-              {result.outerSize !== result.innerSize
-                ? ` (${result.innerSize}×${result.innerSize} data grid)`
-                : ''}
+              {result.outerSize !== result.innerSize ? ` ${t.metaDataGrid(result.innerSize)}` : ''}
             </span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
             <span>{result.mode === 'jabcode' ? `LDPC ${result.ecc}` : `ECC ${result.ecc}`}</span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
-            <span>Mask {result.mask}</span>
+            <span>{t.metaMask(result.mask)}</span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
             <span>{result.encodingMode}</span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
-            <span>{result.rawBytes.length} bytes</span>
+            <span>{t.metaBytes(result.rawBytes.length)}</span>
             <span aria-hidden="true" className="text-indigo-200">·</span>
             <span>{result.decodeTimeMs.toFixed(1)} ms</span>
           </div>
