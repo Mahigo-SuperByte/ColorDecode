@@ -1,0 +1,6 @@
+{
+  "name": "HCC2D Decoder",
+  "description": "Precision web decoder and optical matrix inspector for HCC2D4, HCC2D8, and QR barcodes with Color Palette Pattern calibration and Reed-Solomon verification.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}

@@ -1,0 +1,659 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera, ClipboardPaste, RotateCcw, Upload } from 'lucide-react';
+import { CameraScanner } from './components/CameraScanner';
+import { DecodedOutputPanel } from './components/DecodedOutputPanel';
+import { DiagnosticsSection } from './components/DiagnosticsSection';
+import { HistorySection } from './components/HistorySection';
+import { InspectorCanvas, type InspectionLayer } from './components/InspectorCanvas';
+import {
+  type DecodeOptions,
+  type Hcc2dDecodeResult,
+  type Hcc2dMode,
+  type PaletteModel,
+} from './lib/hcc2dDecoder';
+import { decodeColorBarcode } from './lib/unifiedDecoder';
+import {
+  loadHistory,
+  prependHistoryItem,
+  saveHistory,
+  type ScanHistoryItem,
+} from './utils/storage';
+
+const HCC2D_SAMPLE_URL = '/assets/aistudio/hcc2d4_10382fd9bd223173_4571ca97.png';
+const HCC2D_SAMPLE_LABEL = 'hcc2d4_10382fd9bd223173_4571ca97.png';
+const JAB_SAMPLE_URL = '/assets/aistudio/jabcode_1d1e040d.png';
+const JAB_SAMPLE_LABEL = 'jabcode_1d1e040d.png';
+
+function extractImagePixels(img: HTMLImageElement): ImageData {
+  const canvas = document.createElement('canvas');
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('Canvas 2D context is unavailable.');
+  ctx.drawImage(img, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h);
+}
+
+export default function App() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [sourceImage, setSourceImage] = useState<HTMLImageElement | null>(null);
+  const [sourceLabel, setSourceLabel] = useState<string>(HCC2D_SAMPLE_LABEL);
+  const [result, setResult] = useState<Hcc2dDecodeResult | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isDecoding, setIsDecoding] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+
+  const [layer, setLayer] = useState<InspectionLayer>('original');
+  const [paletteModel, setPaletteModel] = useState<PaletteModel>('auto');
+  const [forcedMode, setForcedMode] = useState<'auto' | Hcc2dMode>('auto');
+  const [useCppCalibration, setUseCppCalibration] = useState(true);
+  const [useManualThreshold, setUseManualThreshold] = useState(false);
+  const [manualThreshold, setManualThreshold] = useState(110);
+
+  const [history, setHistory] = useState<ScanHistoryItem[]>(() => loadHistory());
+
+  const runDecodeOnImage = useCallback(
+    (img: HTMLImageElement, label: string, options: DecodeOptions, recordInHistory = true) => {
+      setIsDecoding(true);
+      setErrorMessage(null);
+      try {
+        const pixels = extractImagePixels(img);
+        const decoded = decodeColorBarcode(
+          { data: pixels.data, width: pixels.width, height: pixels.height },
+          options,
+        );
+        setResult(decoded);
+        if (recordInHistory) {
+          setHistory((prev) =>
+            prependHistoryItem(prev, {
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              timestamp: Date.now(),
+              label,
+              format: decoded.mode === 'jabcode' ? 'JABCODE' : decoded.mode.toUpperCase(),
+              version: decoded.version,
+              ecc: decoded.ecc,
+              mask: decoded.mask,
+              byteLength: decoded.rawBytes.length,
+              errorsCorrected: decoded.totalErrorsCorrected,
+              text: decoded.text,
+            }),
+          );
+        }
+      } catch (err) {
+        setResult(null);
+        setErrorMessage(err instanceof Error ? err.message : 'Unable to decode this image.');
+      } finally {
+        setIsDecoding(false);
+      }
+    },
+    [],
+  );
+
+  const loadImageUrl = useCallback(
+    (url: string, label: string, options: DecodeOptions, recordInHistory = true) => {
+      setIsCameraOpen(false);
+      setIsDecoding(true);
+      setErrorMessage(null);
+      setSourceLabel(label);
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        setSourceImage(img);
+        runDecodeOnImage(img, label, options, recordInHistory);
+      };
+      img.onerror = () => {
+        setSourceImage(null);
+        setResult(null);
+        setIsDecoding(false);
+        setErrorMessage(`Could not load image "${label}".`);
+      };
+      img.src = url;
+    },
+    [runDecodeOnImage],
+  );
+
+  const currentOptions: DecodeOptions = {
+    paletteModel,
+    useCppCalibration,
+    forcedMode,
+    darkThreshold: useManualThreshold ? manualThreshold : undefined,
+  };
+
+  // Load and decode the user-supplied sample HCC2D4 image on initial mount
+  useEffect(() => {
+    loadImageUrl(
+      HCC2D_SAMPLE_URL,
+      HCC2D_SAMPLE_LABEL,
+      { paletteModel: 'auto', useCppCalibration: true, forcedMode: 'auto' },
+      true,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-decode immediately when calibration parameters change
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (!sourceImage) return;
+    runDecodeOnImage(
+      sourceImage,
+      sourceLabel,
+      {
+        paletteModel,
+        useCppCalibration,
+        forcedMode,
+        darkThreshold: useManualThreshold ? manualThreshold : undefined,
+      },
+      false,
+    );
+  }, [
+    paletteModel,
+    useCppCalibration,
+    forcedMode,
+    useManualThreshold,
+    manualThreshold,
+    sourceImage,
+    sourceLabel,
+    runDecodeOnImage,
+  ]);
+
+  const handleFileSelected = useCallback(
+    (file: File) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          loadImageUrl(reader.result, file.name, currentOptions, true);
+        }
+      };
+      reader.readAsDataURL(file);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [loadImageUrl, paletteModel, useCppCalibration, forcedMode, useManualThreshold, manualThreshold],
+  );
+
+  // Global clipboard paste support (Ctrl/Cmd + V with image)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const blob = items[i].getAsFile();
+          if (blob) {
+            handleFileSelected(
+              new File([blob], `clipboard-${Date.now()}.png`, { type: blob.type || 'image/png' }),
+            );
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [handleFileSelected]);
+
+  const handlePasteClick = async () => {
+    if (!navigator.clipboard?.read) {
+      setErrorMessage('Use Ctrl+V (or Cmd+V) to paste an image directly into this page.');
+      return;
+    }
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imgType = item.types.find((t) => t.startsWith('image/'));
+        if (imgType) {
+          const blob = await item.getType(imgType);
+          handleFileSelected(new File([blob], `clipboard-${Date.now()}.png`, { type: imgType }));
+          return;
+        }
+      }
+      setErrorMessage('No image found on the clipboard.');
+    } catch {
+      setErrorMessage('Clipboard access was blocked. Try pressing Ctrl+V / Cmd+V instead.');
+    }
+  };
+
+  const handleCameraDecoded = useCallback(
+    (decoded: Hcc2dDecodeResult, dataUrl: string) => {
+      const label = `camera-${new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })}.png`;
+      setIsCameraOpen(false);
+      setSourceLabel(label);
+      setResult(decoded);
+      setErrorMessage(null);
+      const img = new Image();
+      img.onload = () => setSourceImage(img);
+      img.src = dataUrl;
+      setHistory((prev) =>
+        prependHistoryItem(prev, {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          timestamp: Date.now(),
+          label,
+          format: decoded.mode === 'jabcode' ? 'JABCODE' : decoded.mode.toUpperCase(),
+          version: decoded.version,
+          ecc: decoded.ecc,
+          mask: decoded.mask,
+          byteLength: decoded.rawBytes.length,
+          errorsCorrected: decoded.totalErrorsCorrected,
+          text: decoded.text,
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleSelectHistory = (item: ScanHistoryItem) => {
+    setErrorMessage(null);
+    if (item.label === HCC2D_SAMPLE_LABEL) {
+      loadImageUrl(HCC2D_SAMPLE_URL, HCC2D_SAMPLE_LABEL, currentOptions, false);
+      return;
+    }
+    if (item.label === JAB_SAMPLE_LABEL) {
+      loadImageUrl(JAB_SAMPLE_URL, JAB_SAMPLE_LABEL, currentOptions, false);
+      return;
+    }
+    setResult((prev) =>
+      prev
+        ? { ...prev, text: item.text, rawBytes: new TextEncoder().encode(item.text) }
+        : prev,
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClearHistory = () => {
+    setHistory([]);
+    saveHistory([]);
+  };
+
+  const handleLoadSample = (kind: 'hcc2d4' | 'jabcode') => {
+    setPaletteModel('auto');
+    setForcedMode('auto');
+    setUseCppCalibration(true);
+    setUseManualThreshold(false);
+    setLayer('original');
+    const url = kind === 'jabcode' ? JAB_SAMPLE_URL : HCC2D_SAMPLE_URL;
+    const label = kind === 'jabcode' ? JAB_SAMPLE_LABEL : HCC2D_SAMPLE_LABEL;
+    loadImageUrl(
+      url,
+      label,
+      { paletteModel: 'auto', useCppCalibration: true, forcedMode: 'auto' },
+      true,
+    );
+  };
+
+  const isJabActive = result?.mode === 'jabcode' || forcedMode === 'jabcode';
+
+  const layerOptions: Array<{ id: InspectionLayer; label: string; disabled?: boolean }> = [
+    { id: 'original', label: 'Original image' },
+    { id: 'grid', label: 'Matrix grid & finders' },
+    {
+      id: 'cpp',
+      label: isJabActive ? 'Embedded palette & metadata' : 'CPP calibration border',
+      disabled: result ? !result.hasCppBorder : false,
+    },
+    { id: 'reconstructed', label: 'Classified matrix' },
+    { id: 'plane0', label: 'Bit plane 0 (MSB)' },
+    {
+      id: 'plane1',
+      label: result?.bitsPerModule === 3 ? 'Bit plane 1' : 'Bit plane 1 (LSB)',
+      disabled: result ? result.bitsPerModule < 2 : false,
+    },
+    ...(result?.bitsPerModule === 3 ? [{ id: 'plane2' as const, label: 'Bit plane 2 (LSB)' }] : []),
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+      {/* Hidden file picker */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label="Upload HCC2D, JAB Code, or QR image"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFileSelected(file);
+          e.target.value = '';
+        }}
+      />
+
+      {/* Top Bar Contract: exactly 3 zones separated by gap-8 */}
+      <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+          {/* Zone 1: Single text element wordmark */}
+          <a
+            href="#decode"
+            className="text-base sm:text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0"
+          >
+            ColorDecode
+          </a>
+
+          {/* Zone 2: 4 concise single-line text nav links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#475569]"
+          >
+            <a
+              href="#decode"
+              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+            >
+              Decode
+            </a>
+            <a
+              href="#inspect"
+              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+            >
+              Inspect
+            </a>
+            <a
+              href="#history"
+              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+            >
+              History
+            </a>
+            <a
+              href="#specification"
+              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+            >
+              Specification
+            </a>
+          </nav>
+
+          {/* Zone 3: 1 primary action */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#0284C7] text-white hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Open Image
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main id="decode" className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-6 scroll-mt-16">
+        {/* Page Heading */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+          <div>
+            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#0F172A] text-balance">
+              Color Matrix Decoder
+            </h1>
+            <p className="text-sm text-[#475569] mt-0.5">
+              Extract text from HCC2D4, HCC2D8, JAB Code, and QR symbols locally in your browser with automatic color palette calibration.
+            </p>
+          </div>
+          <p className="text-xs font-mono text-[#64748B] truncate max-w-xs shrink-0">
+            Source: {sourceLabel}
+          </p>
+        </div>
+
+        {/* Asymmetric Split Console */}
+        <div className="grid grid-cols-1 lg:grid-cols-[288px_1fr] gap-5 items-start">
+          {/* Left Control Rail */}
+          <aside className="order-2 lg:order-1 bg-white border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
+            {/* Input Actions */}
+            <div className="p-4 space-y-2.5">
+              <h2 className="text-xs font-semibold text-[#0F172A]">Input Source</h2>
+              <div className="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Upload Image File
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePasteClick}
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    Paste
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCameraOpen((v) => !v)}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border transition-colors cursor-pointer ${
+                      isCameraOpen
+                        ? 'border-[#0284C7] bg-[#E0F2FE] text-[#0369A1]'
+                        : 'border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9]'
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    Camera
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#F1F5F9]">
+                  <button
+                    type="button"
+                    onClick={() => handleLoadSample('hcc2d4')}
+                    className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      sourceLabel === HCC2D_SAMPLE_LABEL
+                        ? 'bg-[#E0F2FE] text-[#0369A1]'
+                        : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                    }`}
+                  >
+                    <RotateCcw className="w-3 h-3 shrink-0" />
+                    HCC2D4 Sample
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadSample('jabcode')}
+                    className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      sourceLabel === JAB_SAMPLE_LABEL
+                        ? 'bg-[#E0F2FE] text-[#0369A1]'
+                        : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                    }`}
+                  >
+                    <RotateCcw className="w-3 h-3 shrink-0" />
+                    JAB Code Sample
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Inspection Layers */}
+            <div className="p-4 space-y-2">
+              <h2 className="text-xs font-semibold text-[#0F172A]">Inspection Layer</h2>
+              <div className="flex flex-col gap-1" role="radiogroup" aria-label="Inspection layer">
+                {layerOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={layer === opt.id}
+                    disabled={opt.disabled}
+                    onClick={() => setLayer(opt.id)}
+                    className={`w-full text-left px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      layer === opt.id
+                        ? 'bg-[#E0F2FE] text-[#0369A1]'
+                        : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Calibration Parameters */}
+            <div className="p-4 space-y-3.5">
+              <h2 className="text-xs font-semibold text-[#0F172A]">Calibration</h2>
+
+              <label className="block space-y-1">
+                <span className="text-xs text-[#475569]">Symbol Mode</span>
+                <select
+                  value={forcedMode}
+                  onChange={(e) => setForcedMode(e.target.value as 'auto' | Hcc2dMode)}
+                  className="w-full px-2.5 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F172A]"
+                >
+                  <option value="auto">Auto detect</option>
+                  <option value="hcc2d4">HCC2D4 (4-color, 2 bpp)</option>
+                  <option value="hcc2d8">HCC2D8 (8-color, 3 bpp)</option>
+                  <option value="jabcode">JAB Code (ISO/IEC 23634)</option>
+                  <option value="qr">QR Code (2-color, 1 bpp)</option>
+                </select>
+              </label>
+
+              {isJabActive ? (
+                <p className="text-[11px] leading-relaxed text-[#64748B] pt-1 border-t border-[#F1F5F9]">
+                  JAB Code symbols calibrate automatically from their 4 corner embedded palette slots and LDPC metadata.
+                </p>
+              ) : (
+                <>
+                  <label className="block space-y-1">
+                    <span className="text-xs text-[#475569]">Reference Palette</span>
+                    <select
+                      value={paletteModel}
+                      onChange={(e) => setPaletteModel(e.target.value as PaletteModel)}
+                      className="w-full px-2.5 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F172A]"
+                    >
+                      <option value="auto">Auto (Screen / Print)</option>
+                      <option value="screen">Screen (model1)</option>
+                      <option value="print">Print / CMYK (model2)</option>
+                    </select>
+                  </label>
+
+                  <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={useCppCalibration}
+                      onChange={(e) => setUseCppCalibration(e.target.checked)}
+                      className="w-4 h-4 accent-[#0284C7]"
+                    />
+                    Use CPP border calibration
+                  </label>
+
+                  <div className="space-y-1.5 pt-1 border-t border-[#F1F5F9]">
+                    <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={useManualThreshold}
+                        onChange={(e) => setUseManualThreshold(e.target.checked)}
+                        className="w-4 h-4 accent-[#0284C7]"
+                      />
+                      Manual black threshold
+                    </label>
+                    {useManualThreshold && (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#64748B]">
+                          <span>Luminance cutoff</span>
+                          <span className="text-[#0F172A] font-medium">{manualThreshold}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={50}
+                          max={200}
+                          step={5}
+                          value={manualThreshold}
+                          onChange={(e) => setManualThreshold(Number(e.target.value))}
+                          className="w-full accent-[#0284C7]"
+                          aria-label="Black threshold luminance cutoff"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </aside>
+
+          {/* Main Stage */}
+          <div className="order-1 lg:order-2 min-w-0 space-y-4">
+            <DecodedOutputPanel
+              result={result}
+              errorMessage={errorMessage}
+              sourceLabel={sourceLabel}
+            />
+
+            {isCameraOpen ? (
+              <CameraScanner
+                onDecoded={handleCameraDecoded}
+                onClose={() => setIsCameraOpen(false)}
+              />
+            ) : (
+              <InspectorCanvas
+                sourceImage={sourceImage}
+                result={result}
+                layer={layer}
+                errorMessage={errorMessage}
+                isDecoding={isDecoding}
+                onDropFile={handleFileSelected}
+                onRequestOpen={() => fileInputRef.current?.click()}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Diagnostics: Calibrated Palette + RS Blocks */}
+        {result && <DiagnosticsSection result={result} />}
+
+        {/* History */}
+        <HistorySection
+          items={history}
+          onSelect={handleSelectHistory}
+          onClear={handleClearHistory}
+        />
+
+        {/* Format Reference */}
+        <section
+          id="specification"
+          className="pt-6 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-[#475569] leading-relaxed scroll-mt-16"
+        >
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A] mb-1.5">
+              Color Palette Calibration
+            </h2>
+            <p>
+              HCC2D4 and HCC2D8 wrap the inner QR matrix inside a 1-module outer Color Palette
+              Pattern border. JAB Code (ISO/IEC 23634) embeds 4 redundant color palette samples
+              around its cyan and yellow corner finder patterns for lighting-invariant reading.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A] mb-1.5">
+              Multi-Bit Module Mapping
+            </h2>
+            <p>
+              HCC2D4 encodes 2 bits per module using Black, Red, Cyan, and White. HCC2D8 and
+              standard 8-color JAB Codes extend density to 3 bits per module with distinct
+              palettes, mask formulas, and scan orders for high-capacity payloads.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A] mb-1.5">
+              Error Correction Systems
+            </h2>
+            <p>
+              HCC2D and QR verify interleaved GF(256) blocks using Reed-Solomon decoding. JAB Code
+              de-interleaves its bitstream and validates metadata and message payloads using
+              low-density parity-check (LDPC) hard-decision decoding.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      {/* Clean footer */}
+      <footer className="border-t border-[#E2E8F0] bg-white mt-8">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
+          <span>ColorDecode · Client-side processing (images never leave your browser)</span>
+          <span>Supports HCC2D4, HCC2D8, JAB Code, and QR symbols</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
