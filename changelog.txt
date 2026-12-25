@@ -1,0 +1,51 @@
+ColorDecode Changelog
+======================
+
+All notable changes to this project are documented in this file.
+
+[1.6.0] - 2026-12-25
+- Added synthesized Web Audio API button sound effects (click, descending
+  up-to-down back/close/clear/reset/zoom-out tone, ascending forward/open/
+  camera/zoom-in tone, toggle tick, success chime, and error double-thud).
+- Added a persistent mute/unmute toggle button in the header (saved in
+  localStorage under `colordecode_sound_enabled_v1`, enabled by default).
+- Kept initial automatic sample decoding silent until user interaction.
+- Added README.md and changelog.txt documentation files.
+
+[1.5.0] - 2026-12-25
+- Redesigned UI with Bricolage Grotesque, DM Sans, and JetBrains Mono fonts.
+- Added custom ColorDecode 3x3 color matrix SVG logo and gradient wordmark.
+- Updated color palette with optical spectrum accents, chromatic ambient
+  washes, and tinted diagnostics/specification cards.
+- Kept preview canvas corners sharp so zero-quiet-zone JAB Code corner
+  modules are never clipped.
+
+[1.4.0] - 2026-12-25
+- Added custom 3x3 color matrix SVG favicon (`public/favicon.svg`) and
+  linked it in `index.html` with matching theme color metadata.
+
+[1.3.0] - 2026-12-25
+- Added window-wide drag-and-drop image support for JAB Code, HCC2D, and QR
+  symbols with a full-viewport drop overlay and Esc cancellation.
+
+[1.2.0] - 2026-12-25
+- Added Express static production server (`server.mjs`) with SPA fallback
+  listening on `process.env.PORT || 3000`.
+- Added `"start": "node server.mjs"` to `package.json` to fix deployment
+  start errors on Render.
+
+[1.1.0] - 2026-12-25
+- Rebranded application from HCC2D Decoder to ColorDecode.
+- Added ISO/IEC 23634 JAB Code decoder with embedded palette sampling and
+  LDPC hard-decision error correction.
+- Added unified symbol auto-detection supporting HCC2D4, HCC2D8, JAB Code,
+  and QR codes, plus a built-in JAB Code sample.
+- Added unit tests for JAB Code decoding alongside HCC2D/QR tests.
+
+[1.0.0] - 2026-12-25
+- Initial web release of the HCC2D/QR decoder and optical matrix inspector.
+- Added Color Palette Pattern (CPP) border calibration, GF(256) Reed-Solomon
+  verification, and perspective homography helpers.
+- Added file upload, clipboard paste, live camera scanner, inspection layer
+  overlays, zoom/hover RGB readout, Text/Hex/Binary output views, copy/save
+  actions, diagnostics tables, and localStorage decode history.
