@@ -1,4 +1,5 @@
-<img width="100" height="100" alt="svgviewer-png-output (9)" src="https://github.com/user-attachments/assets/3da306ed-faaf-4d32-8457-0c684d0126f1" />
+<img width="502" height="112" alt="colordecode-logo (1)" src="https://github.com/user-attachments/assets/f58bc47b-6c5e-4662-a411-6db5156f562a" />
+
 
 # ColorDecode
 
