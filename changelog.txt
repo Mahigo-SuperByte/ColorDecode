@@ -3,6 +3,36 @@ ColorDecode Changelog
 
 All notable changes to this project are documented in this file.
 
+[1.9.0] - 2026-12-25
+- Added "Get HCC2D" (https://hcc2d.com/en/) and "Get JAB Code"
+  (https://jabcode.org/create) external link buttons in the Input Source
+  panel below the sample buttons and inside the empty dropzone view.
+- Configured both links to open safely in a new tab (`target="_blank"`,
+  `rel="noopener noreferrer"`) with click sound feedback and full
+  translations across all 8 supported languages.
+
+[1.8.0] - 2026-12-25
+- Added Language Settings with a scrollable header language selector
+  supporting 8 languages: English, Bengali, Hindi, Spanish, French,
+  Italian, Japanese, and Korean.
+- Persisted language preference in localStorage under
+  `colordecode_language_v1` and synced `document.documentElement.lang`.
+- Added Google Fonts support for Noto Sans Bengali, Noto Sans Devanagari,
+  Noto Sans JP, and Noto Sans KR.
+- Improved mobile header accessibility (`aria-label`/`title` on the Open
+  Image button) and tightened mobile padding in the decoded output panel
+  so localized buttons fit cleanly without clipping.
+
+[1.7.0] - 2026-12-25
+- Added standalone ColorDecode SVG icon and wordmark logo assets
+  (`public/assets/colordecode-icon.svg` and
+  `public/assets/colordecode-logo.svg`).
+- Fixed standalone SVG font fallback by converting the Bricolage Grotesque
+  ExtraBold (800) wordmark into pure vector `<path>` outlines.
+- Scoped the brand linear gradient (`gradientUnits="userSpaceOnUse"`)
+  strictly across "Color" so the full cyan-to-indigo-to-magenta spectrum
+  renders accurately.
+
 [1.6.0] - 2026-12-25
 - Added synthesized Web Audio API button sound effects (click, descending
   up-to-down back/close/clear/reset/zoom-out tone, ascending forward/open/
