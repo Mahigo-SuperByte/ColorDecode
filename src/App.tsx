@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, ClipboardPaste, RotateCcw, Upload } from 'lucide-react';
 import { CameraScanner } from './components/CameraScanner';
+import { ColorDecodeLogo } from './components/ColorDecodeLogo';
 import { DecodedOutputPanel } from './components/DecodedOutputPanel';
 import { DiagnosticsSection } from './components/DiagnosticsSection';
 import { HistorySection } from './components/HistorySection';
@@ -362,26 +363,57 @@ export default function App() {
 
   const isJabActive = result?.mode === 'jabcode' || forcedMode === 'jabcode';
 
-  const layerOptions: Array<{ id: InspectionLayer; label: string; disabled?: boolean }> = [
-    { id: 'original', label: 'Original image' },
-    { id: 'grid', label: 'Matrix grid & finders' },
+  const layerOptions: Array<{
+    id: InspectionLayer;
+    label: string;
+    activeClass: string;
+    disabled?: boolean;
+  }> = [
+    {
+      id: 'original',
+      label: 'Original image',
+      activeClass: 'bg-[#EEF2FF] text-[#4338CA] ring-1 ring-inset ring-[#C7D2FE]',
+    },
+    {
+      id: 'grid',
+      label: 'Matrix grid & finders',
+      activeClass: 'bg-[#E0F2FE] text-[#0369A1] ring-1 ring-inset ring-[#BAE6FD]',
+    },
     {
       id: 'cpp',
       label: isJabActive ? 'Embedded palette & metadata' : 'CPP calibration border',
+      activeClass: 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-inset ring-[#FDE68A]',
       disabled: result ? !result.hasCppBorder : false,
     },
-    { id: 'reconstructed', label: 'Classified matrix' },
-    { id: 'plane0', label: 'Bit plane 0 (MSB)' },
+    {
+      id: 'reconstructed',
+      label: 'Classified matrix',
+      activeClass: 'bg-[#FDF4FF] text-[#A21CAF] ring-1 ring-inset ring-[#F5D0FE]',
+    },
+    {
+      id: 'plane0',
+      label: 'Bit plane 0 (MSB)',
+      activeClass: 'bg-[#EEF2FF] text-[#3730A3] ring-1 ring-inset ring-[#C7D2FE]',
+    },
     {
       id: 'plane1',
       label: result?.bitsPerModule === 3 ? 'Bit plane 1' : 'Bit plane 1 (LSB)',
+      activeClass: 'bg-[#ECFEFF] text-[#0E7490] ring-1 ring-inset ring-[#A5F3FC]',
       disabled: result ? result.bitsPerModule < 2 : false,
     },
-    ...(result?.bitsPerModule === 3 ? [{ id: 'plane2' as const, label: 'Bit plane 2 (LSB)' }] : []),
+    ...(result?.bitsPerModule === 3
+      ? [
+          {
+            id: 'plane2' as const,
+            label: 'Bit plane 2 (LSB)',
+            activeClass: 'bg-[#FFF1F2] text-[#BE123C] ring-1 ring-inset ring-[#FECDD3]',
+          },
+        ]
+      : []),
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col text-[#111827]">
       {/* Hidden file picker */}
       <input
         ref={fileInputRef}
@@ -397,42 +429,44 @@ export default function App() {
       />
 
       {/* Top Bar Contract: exactly 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text element wordmark */}
+      <header className="sticky top-0 z-30 bg-white/88 backdrop-blur-md border-b border-indigo-100/90">
+        <div className="h-[3px] w-full spectrum-bar" aria-hidden="true" />
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between gap-8">
+          {/* Zone 1: ColorDecode logo mark + expressive wordmark */}
           <a
             href="#decode"
-            className="text-base sm:text-lg font-semibold tracking-tight text-[#0F172A] whitespace-nowrap shrink-0"
+            className="whitespace-nowrap shrink-0 rounded-lg focus-visible:outline-offset-4"
+            aria-label="ColorDecode Home"
           >
-            ColorDecode
+            <ColorDecodeLogo size={32} />
           </a>
 
           {/* Zone 2: 4 concise single-line text nav links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#475569]"
+            className="hidden md:flex items-center gap-7 text-sm font-semibold text-[#475569]"
           >
             <a
               href="#decode"
-              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#4F46E5] transition-colors whitespace-nowrap shrink-0"
             >
               Decode
             </a>
             <a
               href="#inspect"
-              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#0891B2] transition-colors whitespace-nowrap shrink-0"
             >
               Inspect
             </a>
             <a
               href="#history"
-              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#C026D3] transition-colors whitespace-nowrap shrink-0"
             >
               History
             </a>
             <a
               href="#specification"
-              className="hover:text-[#0F172A] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#D97706] transition-colors whitespace-nowrap shrink-0"
             >
               Specification
             </a>
@@ -443,7 +477,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#0284C7] text-white hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4F46E5] to-[#0284C7] text-white hover:from-[#4338CA] hover:to-[#0369A1] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)]"
             >
               <Upload className="w-3.5 h-3.5" />
               Open Image
@@ -453,34 +487,37 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main id="decode" className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-6 scroll-mt-16">
+      <main
+        id="decode"
+        className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-6 scroll-mt-20"
+      >
         {/* Page Heading */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 pb-4 border-b border-indigo-100/80">
           <div>
-            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#0F172A] text-balance">
-              Color Matrix Decoder
+            <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-[-0.03em] leading-tight text-[#0F172A] text-balance">
+              Decode <span className="brand-gradient-text">Color</span> Matrices Instantly
             </h1>
-            <p className="text-sm text-[#475569] mt-0.5">
-              Extract text from HCC2D4, HCC2D8, JAB Code, and QR symbols locally in your browser with automatic color palette calibration.
+            <p className="text-sm text-[#475569] mt-1">
+              Extract text from HCC2D4, HCC2D8, JAB Code, and QR symbols locally with automatic color palette calibration.
             </p>
           </div>
           <p className="text-xs font-mono text-[#64748B] truncate max-w-xs shrink-0">
-            Source: {sourceLabel}
+            Source: <span className="text-[#1E1B4B] font-medium">{sourceLabel}</span>
           </p>
         </div>
 
         {/* Asymmetric Split Console */}
-        <div className="grid grid-cols-1 lg:grid-cols-[288px_1fr] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[296px_1fr] gap-6 items-start">
           {/* Left Control Rail */}
-          <aside className="order-2 lg:order-1 bg-white border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
+          <aside className="order-2 lg:order-1 chromatic-card rounded-2xl overflow-hidden divide-y divide-indigo-50">
             {/* Input Actions */}
-            <div className="p-4 space-y-2.5">
-              <h2 className="text-xs font-semibold text-[#0F172A]">Input Source</h2>
+            <div className="p-4 sm:p-5 space-y-3">
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">Input Source</h2>
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium bg-[#0F172A] text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#1E1B4B] text-white hover:bg-[#312E81] transition-colors cursor-pointer shadow-xs"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Upload Image File
@@ -492,32 +529,32 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handlePasteClick}
-                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border border-indigo-200 bg-white text-[#1E1B4B] hover:bg-[#F5F3FF] transition-colors cursor-pointer"
                   >
-                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <ClipboardPaste className="w-3.5 h-3.5 text-[#4F46E5]" />
                     Paste
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsCameraOpen((v) => !v)}
-                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border transition-colors cursor-pointer ${
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                       isCameraOpen
-                        ? 'border-[#0284C7] bg-[#E0F2FE] text-[#0369A1]'
-                        : 'border-[#CBD5E1] text-[#0F172A] hover:bg-[#F1F5F9]'
+                        ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#A21CAF]'
+                        : 'border-indigo-200 bg-white text-[#1E1B4B] hover:bg-[#FDF4FF]'
                     }`}
                   >
-                    <Camera className="w-3.5 h-3.5" />
+                    <Camera className="w-3.5 h-3.5 text-[#C026D3]" />
                     Camera
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#F1F5F9]">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-indigo-50">
                   <button
                     type="button"
                     onClick={() => handleLoadSample('hcc2d4')}
-                    className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                       sourceLabel === HCC2D_SAMPLE_LABEL
-                        ? 'bg-[#E0F2FE] text-[#0369A1]'
-                        : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                        ? 'bg-[#ECFEFF] text-[#0E7490] ring-1 ring-inset ring-[#67E8F9]'
+                        : 'bg-[#F8FAFC] text-[#475569] hover:bg-[#ECFEFF] hover:text-[#0E7490]'
                     }`}
                   >
                     <RotateCcw className="w-3 h-3 shrink-0" />
@@ -526,10 +563,10 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleLoadSample('jabcode')}
-                    className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                       sourceLabel === JAB_SAMPLE_LABEL
-                        ? 'bg-[#E0F2FE] text-[#0369A1]'
-                        : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                        ? 'bg-[#FDF4FF] text-[#A21CAF] ring-1 ring-inset ring-[#E879F9]'
+                        : 'bg-[#F8FAFC] text-[#475569] hover:bg-[#FDF4FF] hover:text-[#A21CAF]'
                     }`}
                   >
                     <RotateCcw className="w-3 h-3 shrink-0" />
@@ -540,8 +577,8 @@ export default function App() {
             </div>
 
             {/* Inspection Layers */}
-            <div className="p-4 space-y-2">
-              <h2 className="text-xs font-semibold text-[#0F172A]">Inspection Layer</h2>
+            <div className="p-4 sm:p-5 space-y-2.5">
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">Inspection Layer</h2>
               <div className="flex flex-col gap-1" role="radiogroup" aria-label="Inspection layer">
                 {layerOptions.map((opt) => (
                   <button
@@ -551,10 +588,10 @@ export default function App() {
                     aria-checked={layer === opt.id}
                     disabled={opt.disabled}
                     onClick={() => setLayer(opt.id)}
-                    className={`w-full text-left px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       layer === opt.id
-                        ? 'bg-[#E0F2FE] text-[#0369A1]'
-                        : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                        ? opt.activeClass
+                        : 'text-[#334155] hover:bg-[#F5F3FF]/70 hover:text-[#0F172A]'
                     }`}
                   >
                     {opt.label}
@@ -564,15 +601,15 @@ export default function App() {
             </div>
 
             {/* Calibration Parameters */}
-            <div className="p-4 space-y-3.5">
-              <h2 className="text-xs font-semibold text-[#0F172A]">Calibration</h2>
+            <div className="p-4 sm:p-5 space-y-3.5">
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A]">Calibration</h2>
 
-              <label className="block space-y-1">
-                <span className="text-xs text-[#475569]">Symbol Mode</span>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-[#475569]">Symbol Mode</span>
                 <select
                   value={forcedMode}
                   onChange={(e) => setForcedMode(e.target.value as 'auto' | Hcc2dMode)}
-                  className="w-full px-2.5 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F172A]"
+                  className="w-full px-3 py-2 rounded-xl text-xs font-medium bg-[#F8FAFF] border border-indigo-200 text-[#0F172A]"
                 >
                   <option value="auto">Auto detect</option>
                   <option value="hcc2d4">HCC2D4 (4-color, 2 bpp)</option>
@@ -583,17 +620,17 @@ export default function App() {
               </label>
 
               {isJabActive ? (
-                <p className="text-[11px] leading-relaxed text-[#64748B] pt-1 border-t border-[#F1F5F9]">
+                <p className="text-[11px] leading-relaxed text-[#701A75] bg-[#FDF4FF] border border-[#F5D0FE] rounded-xl px-3 py-2.5">
                   JAB Code symbols calibrate automatically from their 4 corner embedded palette slots and LDPC metadata.
                 </p>
               ) : (
                 <>
-                  <label className="block space-y-1">
-                    <span className="text-xs text-[#475569]">Reference Palette</span>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-medium text-[#475569]">Reference Palette</span>
                     <select
                       value={paletteModel}
                       onChange={(e) => setPaletteModel(e.target.value as PaletteModel)}
-                      className="w-full px-2.5 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] text-[#0F172A]"
+                      className="w-full px-3 py-2 rounded-xl text-xs font-medium bg-[#F8FAFF] border border-indigo-200 text-[#0F172A]"
                     >
                       <option value="auto">Auto (Screen / Print)</option>
                       <option value="screen">Screen (model1)</option>
@@ -601,23 +638,23 @@ export default function App() {
                     </select>
                   </label>
 
-                  <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer pt-0.5">
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer pt-0.5">
                     <input
                       type="checkbox"
                       checked={useCppCalibration}
                       onChange={(e) => setUseCppCalibration(e.target.checked)}
-                      className="w-4 h-4 accent-[#0284C7]"
+                      className="w-4 h-4 accent-[#4F46E5] rounded"
                     />
                     Use CPP border calibration
                   </label>
 
-                  <div className="space-y-1.5 pt-1 border-t border-[#F1F5F9]">
-                    <label className="flex items-center gap-2 text-xs text-[#334155] cursor-pointer">
+                  <div className="space-y-2 pt-2 border-t border-indigo-50">
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={useManualThreshold}
                         onChange={(e) => setUseManualThreshold(e.target.checked)}
-                        className="w-4 h-4 accent-[#0284C7]"
+                        className="w-4 h-4 accent-[#4F46E5] rounded"
                       />
                       Manual black threshold
                     </label>
@@ -625,7 +662,7 @@ export default function App() {
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#64748B]">
                           <span>Luminance cutoff</span>
-                          <span className="text-[#0F172A] font-medium">{manualThreshold}</span>
+                          <span className="text-[#4F46E5] font-semibold">{manualThreshold}</span>
                         </div>
                         <input
                           type="range"
@@ -634,7 +671,7 @@ export default function App() {
                           step={5}
                           value={manualThreshold}
                           onChange={(e) => setManualThreshold(Number(e.target.value))}
-                          className="w-full accent-[#0284C7]"
+                          className="w-full accent-[#4F46E5]"
                           aria-label="Black threshold luminance cutoff"
                         />
                       </div>
@@ -646,7 +683,7 @@ export default function App() {
           </aside>
 
           {/* Main Stage */}
-          <div className="order-1 lg:order-2 min-w-0 space-y-4">
+          <div className="order-1 lg:order-2 min-w-0 space-y-5">
             <DecodedOutputPanel
               result={result}
               errorMessage={errorMessage}
@@ -676,23 +713,23 @@ export default function App() {
           <div
             data-testid="drop-overlay"
             aria-live="polite"
-            className="fixed inset-0 z-50 bg-[#0F172A]/25 backdrop-blur-[1px] flex items-center justify-center p-6 pointer-events-none"
+            className="fixed inset-0 z-50 bg-[#1E1B4B]/28 backdrop-blur-xs flex items-center justify-center p-6 pointer-events-none"
           >
-            <div className="bg-white border-2 border-dashed border-[#0284C7] shadow-lg px-8 py-10 text-center max-w-md w-full">
-              <div className="w-11 h-11 mx-auto mb-3 bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
-                <Upload className="w-5 h-5" />
+            <div className="bg-white rounded-3xl border-2 border-dashed border-[#4F46E5] shadow-2xl px-8 py-10 text-center max-w-md w-full">
+              <div className="w-13 h-13 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#06B6D4] via-[#4F46E5] to-[#EC4899] text-white flex items-center justify-center shadow-md">
+                <Upload className="w-6 h-6" />
               </div>
-              <p className="text-base font-semibold text-[#0F172A]">
+              <p className="font-[family-name:var(--font-display)] text-lg font-bold text-[#0F172A]">
                 Drop JAB Code, HCC2D, or QR image
               </p>
-              <p className="text-xs text-[#64748B] mt-1">
+              <p className="text-xs text-[#64748B] mt-1.5">
                 Release anywhere to automatically detect and decode locally in your browser.
               </p>
             </div>
           </div>
         )}
 
-        {/* Diagnostics: Calibrated Palette + RS Blocks */}
+        {/* Diagnostics: Calibrated Palette + RS / LDPC Blocks */}
         {result && <DiagnosticsSection result={result} />}
 
         {/* History */}
@@ -705,10 +742,10 @@ export default function App() {
         {/* Format Reference */}
         <section
           id="specification"
-          className="pt-6 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-[#475569] leading-relaxed scroll-mt-16"
+          className="pt-6 border-t border-indigo-100 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs text-[#475569] leading-relaxed scroll-mt-20"
         >
-          <div>
-            <h2 className="text-sm font-semibold text-[#0F172A] mb-1.5">
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-[#ECFEFF]/90 to-white border border-[#BAE6FD]/80">
+            <h2 className="text-[15px] font-bold tracking-tight text-[#0E7490] mb-2">
               Color Palette Calibration
             </h2>
             <p>
@@ -717,8 +754,8 @@ export default function App() {
               around its cyan and yellow corner finder patterns for lighting-invariant reading.
             </p>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-[#0F172A] mb-1.5">
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-[#FDF4FF]/90 to-white border border-[#F5D0FE]/80">
+            <h2 className="text-[15px] font-bold tracking-tight text-[#A21CAF] mb-2">
               Multi-Bit Module Mapping
             </h2>
             <p>
@@ -727,8 +764,8 @@ export default function App() {
               palettes, mask formulas, and scan orders for high-capacity payloads.
             </p>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-[#0F172A] mb-1.5">
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-[#FEFCE8]/90 to-white border border-[#FDE68A]/80">
+            <h2 className="text-[15px] font-bold tracking-tight text-[#B45309] mb-2">
               Error Correction Systems
             </h2>
             <p>
@@ -740,10 +777,18 @@ export default function App() {
         </section>
       </main>
 
-      {/* Clean footer */}
-      <footer className="border-t border-[#E2E8F0] bg-white mt-8">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
-          <span>ColorDecode · Client-side processing (images never leave your browser)</span>
+      {/* Clean footer with spectrum hairline */}
+      <footer className="bg-white/90 mt-10 border-t border-indigo-100">
+        <div className="h-[2px] w-full spectrum-bar opacity-80" aria-hidden="true" />
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
+          <span className="inline-flex items-center gap-2">
+            <ColorDecodeLogo size={20} showWordmark={false} />
+            <span className="font-[family-name:var(--font-display)] font-bold text-[#0F172A]">
+              ColorDecode
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Client-side processing (images never leave your browser)</span>
+          </span>
           <span>Supports HCC2D4, HCC2D8, JAB Code, and QR symbols</span>
         </div>
       </footer>

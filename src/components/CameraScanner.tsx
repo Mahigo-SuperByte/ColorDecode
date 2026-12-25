@@ -93,17 +93,18 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
   }, [onDecoded]);
 
   return (
-    <div className="bg-white border border-[#E2E8F0] overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-        <div className="flex items-center gap-2 text-xs font-medium text-[#0F172A]">
-          <Camera className="w-4 h-4 text-[#0284C7]" />
+    <div className="chromatic-card rounded-2xl overflow-hidden">
+      <div className="h-[3px] w-full spectrum-bar" aria-hidden="true" />
+      <div className="flex items-center justify-between px-5 py-3 border-b border-indigo-100/80 bg-gradient-to-r from-[#EEF2FF]/70 via-white to-[#FDF4FF]/70">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#1E1B4B]">
+          <Camera className="w-4 h-4 text-[#7C3AED]" />
           Live Camera Scanner
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close camera scanner"
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#E2E8F0]/70 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-indigo-50 transition-colors cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
           Close
@@ -113,12 +114,12 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
       <div className="relative bg-[#0F172A] flex items-center justify-center min-h-[320px] max-h-[460px] overflow-hidden">
         {error ? (
           <div className="p-6 text-center max-w-md text-white">
-            <p className="text-sm font-medium mb-1">Camera unavailable</p>
+            <p className="text-sm font-semibold mb-1">Camera unavailable</p>
             <p className="text-xs text-[#CBD5E1] mb-4">{error}</p>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium bg-white text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-[#0F172A] hover:bg-indigo-50 transition-colors cursor-pointer"
             >
               Return to Image Upload
             </button>
@@ -133,7 +134,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute w-56 h-56 border-2 border-[#38BDF8]/80"
+              className="pointer-events-none absolute w-56 h-56 rounded-2xl border-2 border-[#22D3EE]/90 shadow-[0_0_0_1px_rgba(236,72,153,0.45)]"
             />
           </>
         )}
@@ -141,7 +142,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
       </div>
 
       {!error && (
-        <div className="px-4 py-2 text-xs text-[#475569] border-t border-[#E2E8F0] bg-[#FFFFFF]">
+        <div className="px-5 py-2.5 text-xs text-[#475569] border-t border-indigo-100/80 bg-white">
           {status}
         </div>
       )}
