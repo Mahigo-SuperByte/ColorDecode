@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Hcc2dDecodeResult, ModuleSample } from '../lib/hcc2dDecoder';
+import { playBack, playForward } from '../utils/sound';
 
 export type InspectionLayer =
   | 'original'
@@ -298,7 +299,10 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
+            onClick={() => {
+              playBack();
+              setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100));
+            }}
             className="p-1.5 rounded-lg text-[#475569] hover:text-[#4F46E5] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40"
             aria-label="Zoom out"
             disabled={!sourceImage}
@@ -310,7 +314,10 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
           </span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100))}
+            onClick={() => {
+              playForward();
+              setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100));
+            }}
             className="p-1.5 rounded-lg text-[#475569] hover:text-[#4F46E5] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40"
             aria-label="Zoom in"
             disabled={!sourceImage}
@@ -319,7 +326,10 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setZoom(1)}
+            onClick={() => {
+              playBack();
+              setZoom(1);
+            }}
             className="p-1.5 rounded-lg text-[#475569] hover:text-[#4F46E5] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40"
             aria-label="Reset zoom"
             disabled={!sourceImage || zoom === 1}
@@ -366,7 +376,10 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
             </p>
             <button
               type="button"
-              onClick={onRequestOpen}
+              onClick={() => {
+                playForward();
+                onRequestOpen();
+              }}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#4F46E5] text-white hover:bg-[#4338CA] transition-colors cursor-pointer"
             >
               Choose Image File

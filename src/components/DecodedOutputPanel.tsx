@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, Copy, Download } from 'lucide-react';
 import type { Hcc2dDecodeResult } from '../lib/hcc2dDecoder';
+import { playClick, playSuccess, playToggle } from '../utils/sound';
 
 type OutputFormat = 'text' | 'hex' | 'binary';
 
@@ -47,6 +48,7 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
 
   const handleCopy = async () => {
     if (!formattedPayload) return;
+    playSuccess();
     try {
       await navigator.clipboard.writeText(formattedPayload);
       setCopied(true);
@@ -70,6 +72,7 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
 
   const handleDownload = () => {
     if (!result) return;
+    playClick();
     const blob = new Blob([result.text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -143,7 +146,10 @@ export const DecodedOutputPanel: React.FC<DecodedOutputPanelProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={outputFormat === fmt}
-                onClick={() => setOutputFormat(fmt)}
+                onClick={() => {
+                  playToggle();
+                  setOutputFormat(fmt);
+                }}
                 className={`px-3 py-1 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   outputFormat === fmt
                     ? 'bg-white text-[#4F46E5] shadow-xs'

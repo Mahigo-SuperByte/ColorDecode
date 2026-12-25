@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import type { Hcc2dDecodeResult } from '../lib/hcc2dDecoder';
 import { decodeColorBarcode } from '../lib/unifiedDecoder';
+import { playBack } from '../utils/sound';
 
 interface CameraScannerProps {
   onDecoded: (result: Hcc2dDecodeResult, dataUrl: string) => void;
@@ -102,7 +103,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            playBack();
+            onClose();
+          }}
           aria-label="Close camera scanner"
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-indigo-50 transition-colors cursor-pointer"
         >
@@ -118,7 +122,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDecoded, onClose
             <p className="text-xs text-[#CBD5E1] mb-4">{error}</p>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                playBack();
+                onClose();
+              }}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-[#0F172A] hover:bg-indigo-50 transition-colors cursor-pointer"
             >
               Return to Image Upload

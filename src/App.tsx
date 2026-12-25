@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardPaste, RotateCcw, Upload } from 'lucide-react';
+import { Camera, ClipboardPaste, RotateCcw, Upload, Volume2, VolumeX } from 'lucide-react';
 import { CameraScanner } from './components/CameraScanner';
 import { ColorDecodeLogo } from './components/ColorDecodeLogo';
 import { DecodedOutputPanel } from './components/DecodedOutputPanel';
@@ -13,6 +13,16 @@ import {
   type PaletteModel,
 } from './lib/hcc2dDecoder';
 import { decodeColorBarcode } from './lib/unifiedDecoder';
+import {
+  isSoundEnabled,
+  playBack,
+  playClick,
+  playError,
+  playForward,
+  playSuccess,
+  playToggle,
+  setSoundEnabled,
+} from './utils/sound';
 import {
   loadHistory,
   prependHistoryItem,
@@ -54,9 +64,31 @@ export default function App() {
   const [manualThreshold, setManualThreshold] = useState(110);
 
   const [history, setHistory] = useState<ScanHistoryItem[]>(() => loadHistory());
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
+  const hasUserInteractedRef = useRef(false);
+
+  const handleToggleSound = () => {
+    hasUserInteractedRef.current = true;
+    if (soundEnabled) {
+      // Play soft descending off-chime before muting
+      playBack();
+      setSoundEnabled(false);
+      setSoundEnabledState(false);
+    } else {
+      setSoundEnabled(true);
+      setSoundEnabledState(true);
+      playToggle();
+    }
+  };
 
   const runDecodeOnImage = useCallback(
-    (img: HTMLImageElement, label: string, options: DecodeOptions, recordInHistory = true) => {
+    (
+      img: HTMLImageElement,
+      label: string,
+      options: DecodeOptions,
+      recordInHistory = true,
+      playFeedback = false,
+    ) => {
       setIsDecoding(true);
       setErrorMessage(null);
       try {
@@ -66,6 +98,9 @@ export default function App() {
           options,
         );
         setResult(decoded);
+        if (playFeedback && hasUserInteractedRef.current) {
+          playSuccess();
+        }
         if (recordInHistory) {
           setHistory((prev) =>
             prependHistoryItem(prev, {
@@ -85,6 +120,9 @@ export default function App() {
       } catch (err) {
         setResult(null);
         setErrorMessage(err instanceof Error ? err.message : 'Unable to decode this image.');
+        if (playFeedback && hasUserInteractedRef.current) {
+          playError();
+        }
       } finally {
         setIsDecoding(false);
       }
@@ -93,7 +131,13 @@ export default function App() {
   );
 
   const loadImageUrl = useCallback(
-    (url: string, label: string, options: DecodeOptions, recordInHistory = true) => {
+    (
+      url: string,
+      label: string,
+      options: DecodeOptions,
+      recordInHistory = true,
+      playFeedback = false,
+    ) => {
       setIsCameraOpen(false);
       setIsDecoding(true);
       setErrorMessage(null);
@@ -103,13 +147,16 @@ export default function App() {
       img.crossOrigin = 'anonymous';
       img.onload = () => {
         setSourceImage(img);
-        runDecodeOnImage(img, label, options, recordInHistory);
+        runDecodeOnImage(img, label, options, recordInHistory, playFeedback);
       };
       img.onerror = () => {
         setSourceImage(null);
         setResult(null);
         setIsDecoding(false);
         setErrorMessage(`Could not load image "${label}".`);
+        if (playFeedback && hasUserInteractedRef.current) {
+          playError();
+        }
       };
       img.src = url;
     },
@@ -166,10 +213,11 @@ export default function App() {
 
   const handleFileSelected = useCallback(
     (file: File) => {
+      hasUserInteractedRef.current = true;
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result === 'string') {
-          loadImageUrl(reader.result, file.name, currentOptions, true);
+          loadImageUrl(reader.result, file.name, currentOptions, true, true);
         }
       };
       reader.readAsDataURL(file);
@@ -221,6 +269,8 @@ export default function App() {
       const file = e.dataTransfer?.files?.[0];
       if (!file) return;
       if (!isSupportedImageFile(file)) {
+        hasUserInteractedRef.current = true;
+        playError();
         setErrorMessage('Please drop an image file (PNG, JPG, WebP, GIF, or BMP).');
         return;
       }
@@ -231,6 +281,7 @@ export default function App() {
       if (e.key === 'Escape' && dragDepthRef.current > 0) {
         dragDepthRef.current = 0;
         setIsDraggingFile(false);
+        playBack();
       }
     };
 
@@ -270,7 +321,10 @@ export default function App() {
   }, [handleFileSelected]);
 
   const handlePasteClick = async () => {
+    hasUserInteractedRef.current = true;
+    playClick();
     if (!navigator.clipboard?.read) {
+      playError();
       setErrorMessage('Use Ctrl+V (or Cmd+V) to paste an image directly into this page.');
       return;
     }
@@ -284,8 +338,10 @@ export default function App() {
           return;
         }
       }
+      playError();
       setErrorMessage('No image found on the clipboard.');
     } catch {
+      playError();
       setErrorMessage('Clipboard access was blocked. Try pressing Ctrl+V / Cmd+V instead.');
     }
   };
@@ -301,6 +357,7 @@ export default function App() {
       setSourceLabel(label);
       setResult(decoded);
       setErrorMessage(null);
+      playSuccess();
       const img = new Image();
       img.onload = () => setSourceImage(img);
       img.src = dataUrl;
@@ -323,13 +380,15 @@ export default function App() {
   );
 
   const handleSelectHistory = (item: ScanHistoryItem) => {
+    hasUserInteractedRef.current = true;
+    playClick();
     setErrorMessage(null);
     if (item.label === HCC2D_SAMPLE_LABEL) {
-      loadImageUrl(HCC2D_SAMPLE_URL, HCC2D_SAMPLE_LABEL, currentOptions, false);
+      loadImageUrl(HCC2D_SAMPLE_URL, HCC2D_SAMPLE_LABEL, currentOptions, false, false);
       return;
     }
     if (item.label === JAB_SAMPLE_LABEL) {
-      loadImageUrl(JAB_SAMPLE_URL, JAB_SAMPLE_LABEL, currentOptions, false);
+      loadImageUrl(JAB_SAMPLE_URL, JAB_SAMPLE_LABEL, currentOptions, false, false);
       return;
     }
     setResult((prev) =>
@@ -341,11 +400,15 @@ export default function App() {
   };
 
   const handleClearHistory = () => {
+    hasUserInteractedRef.current = true;
+    playBack();
     setHistory([]);
     saveHistory([]);
   };
 
   const handleLoadSample = (kind: 'hcc2d4' | 'jabcode') => {
+    hasUserInteractedRef.current = true;
+    playToggle();
     setPaletteModel('auto');
     setForcedMode('auto');
     setUseCppCalibration(true);
@@ -357,6 +420,7 @@ export default function App() {
       url,
       label,
       { paletteModel: 'auto', useCppCalibration: true, forcedMode: 'auto' },
+      true,
       true,
     );
   };
@@ -448,35 +512,58 @@ export default function App() {
           >
             <a
               href="#decode"
+              onClick={() => playToggle()}
               className="hover:text-[#4F46E5] transition-colors whitespace-nowrap shrink-0"
             >
               Decode
             </a>
             <a
               href="#inspect"
+              onClick={() => playToggle()}
               className="hover:text-[#0891B2] transition-colors whitespace-nowrap shrink-0"
             >
               Inspect
             </a>
             <a
               href="#history"
+              onClick={() => playToggle()}
               className="hover:text-[#C026D3] transition-colors whitespace-nowrap shrink-0"
             >
               History
             </a>
             <a
               href="#specification"
+              onClick={() => playToggle()}
               className="hover:text-[#D97706] transition-colors whitespace-nowrap shrink-0"
             >
               Specification
             </a>
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Sound toggle + primary action */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              data-testid="sound-toggle"
+              onClick={handleToggleSound}
+              aria-label={soundEnabled ? 'Mute button sounds' : 'Enable button sounds'}
+              aria-pressed={soundEnabled}
+              title={soundEnabled ? 'Button sounds on (click to mute)' : 'Button sounds muted'}
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors cursor-pointer shrink-0 ${
+                soundEnabled
+                  ? 'border-indigo-200 bg-white text-[#4F46E5] hover:bg-[#EEF2FF]'
+                  : 'border-slate-200 bg-slate-50 text-[#94A3B8] hover:text-[#475569] hover:bg-slate-100'
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                hasUserInteractedRef.current = true;
+                playForward();
+                fileInputRef.current?.click();
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#4F46E5] to-[#0284C7] text-white hover:from-[#4338CA] hover:to-[#0369A1] transition-all whitespace-nowrap shrink-0 cursor-pointer shadow-[0_4px_14px_-4px_rgba(79,70,229,0.5)]"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -516,7 +603,11 @@ export default function App() {
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => {
+                    hasUserInteractedRef.current = true;
+                    playForward();
+                    fileInputRef.current?.click();
+                  }}
                   className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[#1E1B4B] text-white hover:bg-[#312E81] transition-colors cursor-pointer shadow-xs"
                 >
                   <Upload className="w-3.5 h-3.5" />
@@ -536,7 +627,12 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsCameraOpen((v) => !v)}
+                    onClick={() => {
+                      hasUserInteractedRef.current = true;
+                      if (isCameraOpen) playBack();
+                      else playForward();
+                      setIsCameraOpen((v) => !v);
+                    }}
                     className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                       isCameraOpen
                         ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#A21CAF]'
@@ -587,7 +683,11 @@ export default function App() {
                     role="radio"
                     aria-checked={layer === opt.id}
                     disabled={opt.disabled}
-                    onClick={() => setLayer(opt.id)}
+                    onClick={() => {
+                      hasUserInteractedRef.current = true;
+                      playToggle();
+                      setLayer(opt.id);
+                    }}
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       layer === opt.id
                         ? opt.activeClass
@@ -608,7 +708,11 @@ export default function App() {
                 <span className="text-xs font-medium text-[#475569]">Symbol Mode</span>
                 <select
                   value={forcedMode}
-                  onChange={(e) => setForcedMode(e.target.value as 'auto' | Hcc2dMode)}
+                  onChange={(e) => {
+                    hasUserInteractedRef.current = true;
+                    playToggle();
+                    setForcedMode(e.target.value as 'auto' | Hcc2dMode);
+                  }}
                   className="w-full px-3 py-2 rounded-xl text-xs font-medium bg-[#F8FAFF] border border-indigo-200 text-[#0F172A]"
                 >
                   <option value="auto">Auto detect</option>
@@ -629,7 +733,11 @@ export default function App() {
                     <span className="text-xs font-medium text-[#475569]">Reference Palette</span>
                     <select
                       value={paletteModel}
-                      onChange={(e) => setPaletteModel(e.target.value as PaletteModel)}
+                      onChange={(e) => {
+                        hasUserInteractedRef.current = true;
+                        playToggle();
+                        setPaletteModel(e.target.value as PaletteModel);
+                      }}
                       className="w-full px-3 py-2 rounded-xl text-xs font-medium bg-[#F8FAFF] border border-indigo-200 text-[#0F172A]"
                     >
                       <option value="auto">Auto (Screen / Print)</option>
@@ -642,7 +750,11 @@ export default function App() {
                     <input
                       type="checkbox"
                       checked={useCppCalibration}
-                      onChange={(e) => setUseCppCalibration(e.target.checked)}
+                      onChange={(e) => {
+                        hasUserInteractedRef.current = true;
+                        playToggle();
+                        setUseCppCalibration(e.target.checked);
+                      }}
                       className="w-4 h-4 accent-[#4F46E5] rounded"
                     />
                     Use CPP border calibration
@@ -653,7 +765,11 @@ export default function App() {
                       <input
                         type="checkbox"
                         checked={useManualThreshold}
-                        onChange={(e) => setUseManualThreshold(e.target.checked)}
+                        onChange={(e) => {
+                          hasUserInteractedRef.current = true;
+                          playToggle();
+                          setUseManualThreshold(e.target.checked);
+                        }}
                         className="w-4 h-4 accent-[#4F46E5] rounded"
                       />
                       Manual black threshold
