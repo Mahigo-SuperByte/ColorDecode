@@ -88,6 +88,9 @@ export interface Translations {
   camera: string;
   hcc2d4Sample: string;
   jabCodeSample: string;
+  noCodePrompt: string;
+  getHcc2d: string;
+  getJabCode: string;
 
   // Inspection layers
   inspectionLayer: string;
@@ -281,6 +284,9 @@ const en: Translations = {
   camera: 'Camera',
   hcc2d4Sample: 'HCC2D4 Sample',
   jabCodeSample: 'JAB Code Sample',
+  noCodePrompt: "Don't have HCC2D or JAB Code?",
+  getHcc2d: 'Get HCC2D',
+  getJabCode: 'Get JAB Code',
 
   inspectionLayer: 'Inspection Layer',
   layerOriginal: 'Original image',
@@ -475,6 +481,9 @@ const bn: Translations = {
   camera: 'ক্যামেরা',
   hcc2d4Sample: 'HCC2D4 নমুনা',
   jabCodeSample: 'JAB নমুনা',
+  noCodePrompt: 'HCC2D বা JAB Code নেই?',
+  getHcc2d: 'HCC2D নিন',
+  getJabCode: 'JAB Code নিন',
 
   inspectionLayer: 'পরিদর্শন স্তর',
   layerOriginal: 'মূল ছবি',
@@ -666,6 +675,9 @@ const hi: Translations = {
   camera: 'कैमरा',
   hcc2d4Sample: 'HCC2D4 नमूना',
   jabCodeSample: 'JAB नमूना',
+  noCodePrompt: 'HCC2D या JAB Code नहीं है?',
+  getHcc2d: 'HCC2D प्राप्त करें',
+  getJabCode: 'JAB Code प्राप्त करें',
 
   inspectionLayer: 'निरीक्षण परत',
   layerOriginal: 'मूल छवि',
@@ -857,6 +869,9 @@ const es: Translations = {
   camera: 'Cámara',
   hcc2d4Sample: 'Muestra HCC2D4',
   jabCodeSample: 'Muestra JAB',
+  noCodePrompt: '¿No tienes HCC2D o JAB Code?',
+  getHcc2d: 'Obtener HCC2D',
+  getJabCode: 'Obtener JAB Code',
 
   inspectionLayer: 'Capa de inspección',
   layerOriginal: 'Imagen original',
@@ -1052,6 +1067,9 @@ const fr: Translations = {
   camera: 'Caméra',
   hcc2d4Sample: 'Exemple HCC2D4',
   jabCodeSample: 'Exemple JAB',
+  noCodePrompt: 'Pas de HCC2D ni de JAB Code ?',
+  getHcc2d: 'Obtenir HCC2D',
+  getJabCode: 'Obtenir JAB Code',
 
   inspectionLayer: 'Calque d’inspection',
   layerOriginal: 'Image originale',
@@ -1247,6 +1265,9 @@ const it: Translations = {
   camera: 'Fotocamera',
   hcc2d4Sample: 'Esempio HCC2D4',
   jabCodeSample: 'Esempio JAB',
+  noCodePrompt: 'Non hai HCC2D o JAB Code?',
+  getHcc2d: 'Ottieni HCC2D',
+  getJabCode: 'Ottieni JAB Code',
 
   inspectionLayer: 'Livello di ispezione',
   layerOriginal: 'Immagine originale',
@@ -1442,6 +1463,9 @@ const ja: Translations = {
   camera: 'カメラ',
   hcc2d4Sample: 'HCC2D4 サンプル',
   jabCodeSample: 'JAB サンプル',
+  noCodePrompt: 'HCC2D / JAB Code をお持ちでない場合',
+  getHcc2d: 'HCC2D を作成',
+  getJabCode: 'JAB Code を作成',
 
   inspectionLayer: '検査レイヤー',
   layerOriginal: '元画像',
@@ -1633,6 +1657,9 @@ const ko: Translations = {
   camera: '카메라',
   hcc2d4Sample: 'HCC2D4 샘플',
   jabCodeSample: 'JAB 샘플',
+  noCodePrompt: 'HCC2D 또는 JAB Code가 없으신가요?',
+  getHcc2d: 'HCC2D 만들기',
+  getJabCode: 'JAB Code 만들기',
 
   inspectionLayer: '검사 레이어',
   layerOriginal: '원본 이미지',

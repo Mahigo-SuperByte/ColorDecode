@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ExternalLink, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Hcc2dDecodeResult, ModuleSample } from '../lib/hcc2dDecoder';
 import type { Translations } from '../utils/i18n';
 import { playBack, playForward } from '../utils/sound';
@@ -385,6 +385,31 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
             >
               {t.chooseImageFile}
             </button>
+            <div className="mt-5 pt-4 border-t border-indigo-100/80 space-y-2">
+              <p className="text-[11px] text-[#64748B] font-medium">{t.noCodePrompt}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <a
+                  href="https://hcc2d.com/en/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playForward()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#A5F3FC] bg-[#ECFEFF] text-[#0E7490] hover:bg-[#CFFAFE] transition-colors"
+                >
+                  <span>{t.getHcc2d}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+                <a
+                  href="https://jabcode.org/create"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playForward()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#F5D0FE] bg-[#FDF4FF] text-[#A21CAF] hover:bg-[#FAE8FF] transition-colors"
+                >
+                  <span>{t.getJabCode}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              </div>
+            </div>
           </div>
         )}
       </div>

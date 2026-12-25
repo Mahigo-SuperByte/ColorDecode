@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardPaste, RotateCcw, Upload, Volume2, VolumeX } from 'lucide-react';
+import { Camera, ClipboardPaste, ExternalLink, RotateCcw, Upload, Volume2, VolumeX } from 'lucide-react';
 import { CameraScanner } from './components/CameraScanner';
 import { ColorDecodeLogo } from './components/ColorDecodeLogo';
 import { DecodedOutputPanel } from './components/DecodedOutputPanel';
@@ -689,6 +689,43 @@ export default function App() {
                     <RotateCcw className="w-3 h-3 shrink-0" />
                     {t.jabCodeSample}
                   </button>
+                </div>
+
+                {/* External generator links for users without an HCC2D or JAB Code */}
+                <div className="pt-2.5 border-t border-indigo-50 space-y-2">
+                  <p className="text-[11px] text-center text-[#64748B] font-medium">
+                    {t.noCodePrompt}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href="https://hcc2d.com/en/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="get-hcc2d-link"
+                      onClick={() => {
+                        hasUserInteractedRef.current = true;
+                        playForward();
+                      }}
+                      className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-semibold border border-[#A5F3FC] bg-[#ECFEFF]/75 text-[#0E7490] hover:bg-[#CFFAFE] transition-colors text-center leading-tight"
+                    >
+                      <span>{t.getHcc2d}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                    <a
+                      href="https://jabcode.org/create"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="get-jabcode-link"
+                      onClick={() => {
+                        hasUserInteractedRef.current = true;
+                        playForward();
+                      }}
+                      className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-semibold border border-[#F5D0FE] bg-[#FDF4FF]/75 text-[#A21CAF] hover:bg-[#FAE8FF] transition-colors text-center leading-tight"
+                    >
+                      <span>{t.getJabCode}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
