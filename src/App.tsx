@@ -177,6 +177,76 @@ export default function App() {
     [loadImageUrl, paletteModel, useCppCalibration, forcedMode, useManualThreshold, manualThreshold],
   );
 
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const dragDepthRef = useRef(0);
+
+  const isSupportedImageFile = (file: File): boolean =>
+    file.type.startsWith('image/') ||
+    /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name);
+
+  // Global drag-and-drop support across the entire window
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) =>
+      Array.from(e.dataTransfer?.types ?? []).includes('Files');
+
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current += 1;
+      setIsDraggingFile(true);
+    };
+
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      if (!isDraggingFile) setIsDraggingFile(true);
+    };
+
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) {
+        setIsDraggingFile(false);
+      }
+    };
+
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = 0;
+      setIsDraggingFile(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      if (!isSupportedImageFile(file)) {
+        setErrorMessage('Please drop an image file (PNG, JPG, WebP, GIF, or BMP).');
+        return;
+      }
+      handleFileSelected(file);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && dragDepthRef.current > 0) {
+        dragDepthRef.current = 0;
+        setIsDraggingFile(false);
+      }
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [handleFileSelected, isDraggingFile]);
+
   // Global clipboard paste support (Ctrl/Cmd + V with image)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -415,6 +485,9 @@ export default function App() {
                   <Upload className="w-3.5 h-3.5" />
                   Upload Image File
                 </button>
+                <p className="text-[11px] text-center text-[#64748B]">
+                  Drag &amp; drop a JAB Code or HCC2D image anywhere
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -592,12 +665,32 @@ export default function App() {
                 layer={layer}
                 errorMessage={errorMessage}
                 isDecoding={isDecoding}
-                onDropFile={handleFileSelected}
                 onRequestOpen={() => fileInputRef.current?.click()}
               />
             )}
           </div>
         </div>
+
+        {/* Full-viewport drag-and-drop overlay */}
+        {isDraggingFile && (
+          <div
+            data-testid="drop-overlay"
+            aria-live="polite"
+            className="fixed inset-0 z-50 bg-[#0F172A]/25 backdrop-blur-[1px] flex items-center justify-center p-6 pointer-events-none"
+          >
+            <div className="bg-white border-2 border-dashed border-[#0284C7] shadow-lg px-8 py-10 text-center max-w-md w-full">
+              <div className="w-11 h-11 mx-auto mb-3 bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+                <Upload className="w-5 h-5" />
+              </div>
+              <p className="text-base font-semibold text-[#0F172A]">
+                Drop JAB Code, HCC2D, or QR image
+              </p>
+              <p className="text-xs text-[#64748B] mt-1">
+                Release anywhere to automatically detect and decode locally in your browser.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Diagnostics: Calibrated Palette + RS Blocks */}
         {result && <DiagnosticsSection result={result} />}

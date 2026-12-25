@@ -17,7 +17,6 @@ interface InspectorCanvasProps {
   layer: InspectionLayer;
   errorMessage: string | null;
   isDecoding: boolean;
-  onDropFile: (file: File) => void;
   onRequestOpen: () => void;
 }
 
@@ -27,13 +26,11 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
   layer,
   errorMessage,
   isDecoding,
-  onDropFile,
   onRequestOpen,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [hoveredModule, setHoveredModule] = useState<ModuleSample | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
 
   // Reset zoom when a new image is decoded
   useEffect(() => {
@@ -269,15 +266,6 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
     setHoveredModule(null);
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      onDropFile(file);
-    }
-  };
-
   const isJab = result?.mode === 'jabcode';
   const layerCaption: Record<InspectionLayer, string> = {
     original: 'Source image preview',
@@ -292,17 +280,7 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
   };
 
   return (
-    <div
-      className={`border transition-colors bg-white flex flex-col overflow-hidden ${
-        isDragOver ? 'border-[#0284C7] ring-2 ring-[#0284C7]/20' : 'border-[#E2E8F0]'
-      }`}
-      onDragOver={(e) => {
-        e.preventDefault();
-        setIsDragOver(true);
-      }}
-      onDragLeave={() => setIsDragOver(false)}
-      onDrop={handleDrop}
-    >
+    <div className="border border-[#E2E8F0] transition-colors bg-white flex flex-col overflow-hidden">
       {/* Viewport toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
         <div className="flex items-center gap-2 text-xs text-[#475569]">
@@ -437,8 +415,8 @@ export const InspectorCanvas: React.FC<InspectorCanvasProps> = ({
         ) : (
           <span className="text-[#64748B]">
             {errorMessage
-              ? 'Unable to read matrix coordinates for this image.'
-              : 'Hover over any module on the canvas to inspect coordinates, sampled RGB, and decoded bits.'}
+              ? 'Unable to read matrix coordinates for this image. Drop another JAB Code or HCC2D image anywhere to try again.'
+              : 'Drop a JAB Code or HCC2D image anywhere, or hover over any module to inspect RGB and decoded bits.'}
           </span>
         )}
       </div>
