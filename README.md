@@ -1,3 +1,5 @@
+<img width="32" height="32" alt="svgviewer-png-output (9)" src="https://github.com/user-attachments/assets/3da306ed-faaf-4d32-8457-0c684d0126f1" />
+
 # ColorDecode
 
 ColorDecode is a client-side web decoder and optical matrix inspector for high-capacity color 2D barcodes. Everything runs locally in your browser—images are never uploaded to a server.
